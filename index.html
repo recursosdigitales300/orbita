@@ -64,7 +64,12 @@ input[type=date],input[type=time]{min-width:0;-webkit-appearance:none;appearance
 .screen.on{display:block}
 @keyframes fade{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-.daynav{display:flex;align-items:center;gap:6px}
+.daynav{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.daynav button{flex:none}
+#fecha{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etapa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--sep)}
+.etapa > div{flex:1 1 40%;min-width:0}
+.etapa .borrar{margin-left:auto}
 .daynav button{background:var(--card);border:none;border-radius:50%;width:30px;height:30px;color:var(--soft);font-size:18px;line-height:1}
 [hidden]{display:none!important}
 .pasado{background:var(--pasado-bg);color:var(--pasado-ink);border-radius:14px;padding:8px 12px;font-size:13px;margin-top:10px;display:flex;justify-content:space-between;align-items:center}
@@ -383,6 +388,10 @@ nav button.on{color:var(--marca)}
   <div class="card">
     <h2>Tu ciclo</h2>
     <div class="seg" id="modoSeg"><button data-m="pastilla">Con pastilla</button><button data-m="natural">Sin pastilla</button></div>
+    <h3>Cuándo tomaste la pastilla</h3>
+    <p class="note" style="margin-top:0">Anotá cada etapa en que la tomaste. Fuera de estas fechas, la app usa tus períodos. "Hasta" vacío = la seguís tomando.</p>
+    <div id="etapasLista"></div>
+    <button class="btn ghost small" id="etapaAdd" style="margin-top:10px">+ Agregar etapa</button>
     <div id="cfgPastilla">
       <label for="inicioTira">Día que empezaste la tira actual (pastilla 1)</label><input id="inicioTira" type="date">
       <label for="horaAviso">Hora del recordatorio</label><input id="horaAviso" type="time">
@@ -490,6 +499,7 @@ const DEFAULT = {
   registrosAnimo: {}, diario: {}, cuerpo: {}, movimiento: {}, intimidad: {},
   intimTipos: ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'],
   periodos: [],
+  etapas: [{ desde:null, hasta:null }],
   compartir: { fase:true, pastillas:true, animo:false, sintomas:false, movimiento:false, diario:false, intimidad:false },
   avisoEl: '11:00',
   avisoFase: 2,
@@ -529,9 +539,10 @@ function normalizar(obj) {
   // ánimos: una sola vez, ordenarlos de mejor a peor; los colores siguen el orden
   if (!d.ordenAnimo) { d.moods.sort((a,b) => b.valor - a.valor); d.ordenAnimo = 1; }
   recolorear(d.moods);
+  if (!Array.isArray(obj?.etapas)) d.etapas = d.modo === 'pastilla' ? [{ desde:null, hasta:null }] : [];
   return d;
 }
-function cargarLocal() { db = normalizar(JSON.parse(localStorage.getItem(CLAVE) || '{}')); }
+function cargarLocal() { db = normalizar(JSON.parse(localStorage.getItem(CLAVE) || '{}')); actualizarModo(); }
 cargarLocal();
 const guardar = () => { db._ts = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(db)); programarSync(); };
 
@@ -563,7 +574,11 @@ const FASE_INFO = {
 };
 const faseClave = f => !f ? null : f.startsWith('Semana') ? 'Activas' : f;
 
-const inicios = () => db.periodos.map(x => x.inicio).sort();
+function etapaDe(f) { return (db.etapas || []).find(e => (!e.desde || fromIso(e.desde) <= f) && (!e.hasta || f <= fromIso(e.hasta))); }
+function conPastilla(f) { return !!etapaDe(f); }
+function actualizarModo() { db.modo = conPastilla(hoy()) ? 'pastilla' : 'natural'; }
+// para predecir sin pastilla solo cuentan los períodos de cuando no la tomabas
+const inicios = () => db.periodos.map(x => x.inicio).filter(x => !conPastilla(fromIso(x))).sort();
 function durPeriodo() {
   const cerr = db.periodos.filter(x => x.fin).map(x => dias(fromIso(x.inicio), fromIso(x.fin)) + 1).filter(d => d >= 1 && d <= 12);
   return cerr.length ? Math.round(cerr.reduce((a,b)=>a+b,0) / cerr.length) : (db.durSangrado || 5);
@@ -645,8 +660,11 @@ function statsCiclo() {
 }
 
 function info(fecha) {
-  if (db.modo === 'pastilla') {
-    const n = dias(fromIso(db.inicioTira), fecha);
+  const etapa = etapaDe(fecha);
+  if (etapa) {
+    const tira = fromIso(db.inicioTira);
+    const usaTira = !etapa.desde || !etapa.hasta || (tira >= fromIso(etapa.desde) && tira <= fromIso(etapa.hasta));
+    const n = dias(usaTira ? tira : fromIso(etapa.desde), fecha);
     const dia = ((n % 28) + 28) % 28 + 1;
     const placebo = dia >= 22;
     return {
@@ -678,7 +696,8 @@ function info(fecha) {
     texto: falta > 0 ? `Día ${dia} · Fase ${fase.toLowerCase()} · Período ${enDias(falta)} (aprox.)`
                      : `Día ${dia} · Tu período se está atrasando ${-falta + 1} días` };
 }
-const FASES = () => db.modo === 'pastilla' ? ['Semana 1','Semana 2','Semana 3','Placebo'] : ['Menstrual','Folicular','Ovulatoria','Lútea'];
+const FASES_P = ['Semana 1','Semana 2','Semana 3','Placebo'], FASES_N = ['Menstrual','Folicular','Ovulatoria','Lútea'];
+const FASES = () => db.modo === 'pastilla' ? FASES_P : FASES_N;
 
 /* ---------- dibujos ---------- */
 function ruedaSVG(inf) {
@@ -721,22 +740,24 @@ function proximaFase(desde) {
 
 /* ---------- día ---------- */
 function pintarDia() {
+  actualizarModo();
   const k = K(), inf = info(sel);
-  $('fecha').textContent = esHoy() ? 'Hoy, ' + fmtLargo(sel).split(', ')[1] : fmtLargo(sel);
+  const conAnio = sel.toLocaleDateString('es-AR', { day:'numeric', month:'long', year:'numeric' });
+  $('fecha').textContent = esHoy() ? 'Hoy, ' + conAnio : cap(sel.toLocaleDateString('es-AR', { weekday:'short' }).replace('.', '')) + ', ' + conAnio;
   $('diaSig').style.visibility = esHoy() ? 'hidden' : 'visible';
   $('avisoPasado').hidden = esHoy();
   $('hola').textContent = esHoy() ? (db.nombres.yo ? `Hola, ${db.nombres.yo}` : 'Hola') : fmtLargo(sel);
   $('estado').textContent = inf.texto;
 
   $('wheel').innerHTML = ruedaSVG(inf);
-  $('wheelLegend').innerHTML = db.modo === 'natural' ? inf.segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('') : '';
+  $('wheelLegend').innerHTML = !conPastilla(sel) ? inf.segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('') : '';
   const fi = FASE_INFO[faseClave(inf.fase)];
   $('cardFase').hidden = !fi;
   if (fi) { $('faseTit').textContent = fi.nombre; $('fasePunto').style.background = fi.c; $('faseQue').textContent = fi.que; $('faseVos').textContent = fi.vos; }
 
   // pastilla
-  $('cardPastilla').hidden = db.modo !== 'pastilla';
-  if (db.modo === 'pastilla') {
+  $('cardPastilla').hidden = !conPastilla(sel);
+  if (conPastilla(sel)) {
     $('strip').innerHTML = tiraHTML(sel, inf);
     const t = db.tomadas[k];
     $('pillStatus').textContent = t ? (t.includes(':') ? `Tomada ${t}` : 'Tomada') : 'Pendiente';
@@ -933,7 +954,7 @@ function pintarCalendario() {
     b.onclick = () => { if (f > hoy()) return toast('Ese día todavía no llegó'); sel = f; ir('inicio'); };
     cal.appendChild(b);
   }
-  $('calLegend').innerHTML = info(hoy()).segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('');
+  $('calLegend').innerHTML = info(new Date(mesVista.getFullYear(), mesVista.getMonth(), 15)).segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('');
   pintarPrediccion(); pintarPeriodos();
 }
 $('mesTitulo').onclick = async () => { const d = await elegirMes(mesVista, { min: 1990, max: hoy().getFullYear() + 2 }); if (d) { mesVista = d; pintarCalendario(); } };
@@ -1051,8 +1072,14 @@ function primerAnioDatos() {
   const ks = [db.registrosAnimo, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
 }
+function fasesDe(desde, hasta) {
+  let p = false, n = false;
+  for (let d = new Date(desde); d <= hasta; d = sumar(d, 7)) { if (conPastilla(d)) p = true; else n = true; }
+  if (conPastilla(hasta)) p = true; else n = true;
+  return [...(p ? FASES_P : []), ...(n ? FASES_N : [])];
+}
 function porFase(desde, hasta) {
-  const fases = FASES(), acc = Object.fromEntries(fases.map(f => [f, { a:[], e:[], s:{} }]));
+  const fases = [...FASES_P, ...FASES_N], acc = Object.fromEntries(fases.map(f => [f, { a:[], e:[], s:{} }]));
   const fechas = new Set([...Object.keys(db.registrosAnimo), ...Object.keys(db.movimiento), ...Object.keys(db.cuerpo)]);
   fechas.forEach(k => {
     const d = fromIso(k); if (d < desde || d > hasta) return;
@@ -1085,11 +1112,11 @@ function pintarStats() {
   const etiqueta = alcance === 'mes' ? (esActual ? 'este mes' : `en ${nomMes}${y !== h.getFullYear() ? ' de ' + y : ''}`) : (y === h.getFullYear() ? 'este año' : 'en ' + y);
   $('resTxt').innerHTML = resumenTexto(desde, hasta, etiqueta);
 
-  const acc = porFase(desde, hasta);
+  const acc = porFase(desde, hasta), fases2 = fasesDe(desde, hasta);
   const prom = arr => arr.length ? arr.reduce((a,b)=>a+b,0) / arr.length : null;
-  barras($('animoFase'), fases.map(f => [f, prom(acc[f].a)]), 5, num);
-  barras($('energiaFase'), fases.map(f => [f, prom(acc[f].e)]), 5, num);
-  $('sintFase').innerHTML = fases.map(f => {
+  barras($('animoFase'), fases2.map(f => [f, prom(acc[f].a)]), 5, num);
+  barras($('energiaFase'), fases2.map(f => [f, prom(acc[f].e)]), 5, num);
+  $('sintFase').innerHTML = fases2.map(f => {
     const top = Object.entries(acc[f].s).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
     return `<b style="color:var(--ink)">${f}:</b> ${top || 'Sin datos'}`;
   }).join('<br>');
@@ -1101,11 +1128,11 @@ function pintarStats() {
   const cuenta = {}; delMes(db.registrosAnimo).forEach(k => db.registrosAnimo[k].forEach(r => cuenta[r.id] = (cuenta[r.id] || 0) + 1));
   const topMood = db.moods.find(x => x.id === Object.entries(cuenta).sort((a,b)=>b[1]-a[1])[0]?.[0]);
   const accMes = porFase(mesDesde, mesHasta);
-  const mejorFase = fases.map(f => [f, prom(accMes[f].a)]).filter(x => x[1] !== null).sort((a,b)=>b[1]-a[1])[0];
+  const mejorFase = fasesDe(mesDesde, mesHasta).map(f => [f, prom(accMes[f].a)]).filter(x => x[1] !== null).sort((a,b)=>b[1]-a[1])[0];
   const actividades = delMes(db.movimiento).reduce((s,k)=>s+db.movimiento[k].length,0);
   $('mesResumenTit').textContent = 'Tu ' + nomMes + (y !== h.getFullYear() ? ' de ' + y : '');
   $('mesResumen').innerHTML = [
-    ['Pastillas marcadas', db.modo === 'pastilla' ? `${tomadas} de ${diasMes}` : '–'],
+    ['Pastillas marcadas', (conPastilla(mesDesde) || conPastilla(mesHasta) || tomadas) ? `${tomadas} de ${diasMes}` : '–'],
     ['Ánimo más frecuente', topMood ? esc(topMood.nombre) : '–'],
     ['Mejor fase', mejorFase ? mejorFase[0] : '–'],
     ['Actividades', actividades]
@@ -1165,6 +1192,7 @@ function pintarAjustes() {
   $('inicioTira').value = db.inicioTira; $('horaAviso').value = db.horaAviso;
   $('durSangrado').value = db.durSangrado; $('avisoEl').value = db.avisoEl; pintarPin();
   $('avisoFase').value = db.avisoFase ?? 2; pintarPreview();
+  actualizarModo(); pintarEtapas();
   document.querySelectorAll('#modoSeg button').forEach(b => b.classList.toggle('sel', b.dataset.m === db.modo));
   $('cfgPastilla').hidden = db.modo !== 'pastilla'; $('cfgNatural').hidden = db.modo !== 'natural';
   $('compartir').innerHTML = '';
@@ -1215,9 +1243,33 @@ async function ponerPin() {
   if (p1.trim() !== p2.trim()) return toast('No coinciden. Probá de nuevo');
   db.pin = p1.trim(); intimAbierta = false; guardar(); pintarPin(); toast('PIN guardado');
 }
-document.querySelectorAll('#modoSeg button').forEach(b => b.onclick = () => {
+function pintarEtapas() {
+  const cont = $('etapasLista'); cont.innerHTML = '';
+  if (!db.etapas.length) cont.innerHTML = '<p class="log" style="margin-top:6px">Ninguna etapa anotada: la app usa tus períodos.</p>';
+  [...db.etapas].sort((a,b) => (a.desde || '') < (b.desde || '') ? 1 : -1).forEach(e => {
+    const row = document.createElement('div'); row.className = 'etapa';
+    row.innerHTML = `<div><label>Desde</label><input type="date"></div><div><label>Hasta</label><input type="date"></div><button class="borrar">Borrar</button>`;
+    const [d, h] = row.querySelectorAll('input');
+    d.value = e.desde || ''; h.value = e.hasta || '';
+    d.onchange = () => { if (d.value && e.hasta && d.value > e.hasta) { toast('"Desde" tiene que ser antes de "Hasta"'); d.value = e.desde || ''; return; } e.desde = d.value || null; guardar(); pintarAjustes(); };
+    h.onchange = () => { if (h.value && e.desde && h.value < e.desde) { toast('"Hasta" tiene que ser después de "Desde"'); h.value = e.hasta || ''; return; } e.hasta = h.value || null; guardar(); pintarAjustes(); };
+    row.querySelector('.borrar').onclick = async () => { if (await confirmar('¿Borrar esta etapa con pastilla?', 'Sí, borrar')) { db.etapas.splice(db.etapas.indexOf(e), 1); guardar(); pintarAjustes(); toast('Etapa borrada'); } };
+    cont.appendChild(row);
+  });
+  if (db.etapas.some(e => !e.desde)) cont.insertAdjacentHTML('beforeend', '<p class="note">Si "Desde" queda vacío, la app cuenta como si la tomaras desde siempre. Poné la fecha en que empezaste.</p>');
+}
+$('etapaAdd').onclick = () => { db.etapas.push({ desde: iso(hoy()), hasta: iso(hoy()) }); guardar(); pintarAjustes(); toast('Etapa agregada: cambiale las fechas'); };
+document.querySelectorAll('#modoSeg button').forEach(b => b.onclick = async () => {
   if (b.dataset.m === db.modo) return;
-  db.modo = b.dataset.m; guardar(); pintarAjustes();
+  const ayer = iso(sumar(hoy(), -1));
+  if (b.dataset.m === 'natural') {
+    if (!await confirmar('¿Dejaste la pastilla? La etapa actual se cierra con la última pastilla ayer. Si fue otro día, cambiá "Hasta" abajo.', 'Sí, la dejé')) return;
+    db.etapas.forEach(e => { if (conPastilla(hoy()) && etapaDe(hoy()) === e) e.hasta = ayer; });
+  } else {
+    if (!await confirmar('¿Volviste a tomar la pastilla? Empieza una etapa nueva y la caja desde hoy. Si fue otro día, cambiá "Desde" abajo.', 'Sí, empecé')) return;
+    db.etapas.push({ desde: iso(hoy()), hasta: null }); db.inicioTira = iso(hoy());
+  }
+  actualizarModo(); guardar(); pintarAjustes();
   toast(db.modo === 'pastilla' ? 'Modo con pastilla' : 'Modo sin pastilla');
 });
 
@@ -1273,7 +1325,7 @@ function programarSync() {
 }
 function armarCompartido() {
   const sh = db.compartir, c = { nombres: db.nombres, compartir: sh, horaAviso: db.horaAviso, avisoEl: db.avisoEl, avisoFase: db.avisoFase };
-  if (sh.fase || sh.pastillas) Object.assign(c, { modo: db.modo, inicioTira: db.inicioTira, periodos: db.periodos, durSangrado: db.durSangrado });
+  if (sh.fase || sh.pastillas) Object.assign(c, { modo: db.modo, etapas: db.etapas, inicioTira: db.inicioTira, periodos: db.periodos, durSangrado: db.durSangrado });
   if (sh.pastillas) c.tomadas = db.tomadas;
   if (sh.animo) Object.assign(c, { moods: db.moods, registrosAnimo: db.registrosAnimo });
   if (sh.sintomas) c.cuerpo = db.cuerpo;
