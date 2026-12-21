@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1FB">
+<script>
+(function () {
+  var t = localStorage.getItem('orbita:tema') || 'auto';
+  var oscuro = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+})();
+</script>
+<title>Órbita</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Órbita">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F1FB; --card:#FFFFFF; --ink:#3C3489; --soft:#7F77DD; --line:#E4DDF7;
+  --active:#C9BFF2; --active-strong:#7F77DD; --placebo:#F4C0D1; --placebo-ink:#D4537E;
+  --chip:#F1EDFB; --track:#EEEAFB; --field:#FDFBFF; --tinte:#F6F1FB; --sep:#F1EDFB;
+  --borrar-bg:#FBEAF0; --nav:rgba(255,255,255,.94); --nav-ico:#B9B1EC; --marca:#3C3489;
+  --pasado-bg:#FFF4E5; --pasado-ink:#854F0B; --placebo-tomada:#72243E; --ok:#0F6E56;
+  --nota-mia:#EEEAFB; --nota-suya:#FBEAF0; --toast:#3C3489;
+  color-scheme: light;
+}
+:root[data-tema=oscuro]{
+  --bg:#16133A; --card:#221E4A; --ink:#EEEDFE; --soft:#B5AFF0; --line:#3A3570;
+  --active:#7F77DD; --active-strong:#6F66D6; --placebo:#C2487A; --placebo-ink:#F4C0D1;
+  --chip:#2E2960; --track:#2B2759; --field:#1C1842; --tinte:#2A2558; --sep:#2E2960;
+  --borrar-bg:#4B1528; --nav:rgba(22,19,58,.94); --nav-ico:#6A63B8; --marca:#FAC775;
+  --pasado-bg:#412402; --pasado-ink:#FAC775; --placebo-tomada:#FFFFFF; --ok:#5DCAA5;
+  --nota-mia:#3C3489; --nota-suya:#4B1528; --toast:#534AB7;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Quicksand',system-ui,sans-serif}
+body{max-width:460px;margin:0 auto;min-height:100vh;padding:calc(18px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:24px;font-weight:600;margin:4px 0 2px}
+h2{font-size:17px;font-weight:600;margin:0 0 10px}
+h3{font-size:14px;font-weight:600;margin:14px 0 6px;color:var(--soft)}
+p{margin:0}
+.sub{color:var(--soft);font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:14px;gap:8px}
+.card{background:var(--card);border-radius:22px;padding:16px;margin-top:14px}
+button{font-family:inherit;cursor:pointer}
+.btn{border:none;background:var(--active-strong);color:#fff;border-radius:99px;padding:10px 18px;font-size:15px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--soft);border:1.5px solid var(--line)}
+.btn.small{padding:6px 12px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row > div{min-width:0}
+input[type=date],input[type=time]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px}
+.screen{display:none;animation:fade .3s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.daynav{display:flex;align-items:center;gap:6px}
+.daynav button{background:var(--card);border:none;border-radius:50%;width:30px;height:30px;color:var(--soft);font-size:18px;line-height:1}
+[hidden]{display:none!important}
+.pasado{background:var(--pasado-bg);color:var(--pasado-ink);border-radius:14px;padding:8px 12px;font-size:13px;margin-top:10px;display:flex;justify-content:space-between;align-items:center}
+.pasado button{background:none;border:none;color:var(--pasado-ink);font-weight:600;text-decoration:underline;font-size:13px}
+
+.wheel{display:block;margin:6px auto 0;width:100%;max-width:240px}
+
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:12px;justify-items:center}
+.pill{width:30px;height:30px;border-radius:50%;border:2px solid var(--active);background:var(--card);
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--soft);font-weight:600;transition:transform .2s, background .3s}
+.pill.taken{background:var(--active);border-color:var(--active);color:var(--ink)}
+.pill.placebo{border-color:var(--placebo);border-style:dashed;color:var(--placebo-ink)}
+.pill.placebo.taken{background:var(--placebo);border-style:solid;color:var(--placebo-tomada)}
+.pill.today{outline:3px solid var(--ink);outline-offset:2px}
+.pill.pop{transform:scale(1.25)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:none;border-radius:99px;padding:7px 14px;font-size:14px;font-weight:500;transition:transform .15s;background:var(--chip);color:var(--ink)}
+.chip:active{transform:scale(.92)}
+.chip.sel{background:var(--active-strong);color:#fff}
+.chip.add{background:transparent;border:1.5px dashed var(--active);color:var(--soft)}
+.log{font-size:13px;color:var(--soft);margin-top:10px;line-height:1.8}
+.log a{color:var(--placebo-ink)}
+.avg{display:flex;align-items:center;gap:8px;margin-top:14px}
+.avg svg{width:24px;height:24px;flex:none}
+.avgbar{flex:1;height:12px;border-radius:99px;background:var(--line);position:relative}
+.avgbar i{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--card);border:4px solid var(--marca);transform:translate(-50%,-50%);transition:left .6s cubic-bezier(.3,1.4,.5,1)}
+.avgbar.vacio i{display:none}
+
+textarea,input,select{font-family:inherit;font-size:15px;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;width:100%;background:var(--field)}
+textarea{min-height:90px;resize:vertical}
+input[type=range]{padding:0;border:none;background:none;accent-color:var(--active-strong)}
+label{font-size:13px;color:var(--soft);display:block;margin:12px 0 5px}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.stepper b{font-size:22px;min-width:24px;text-align:center}
+.lock{text-align:center;padding:10px 0}
+.lock svg{width:34px;height:34px;color:var(--soft)}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center}
+.cal .dow{font-size:12px;color:var(--soft)}
+.day{aspect-ratio:1/1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;border:none;color:#2C2470;background:#F4F1FC;padding:0;font-weight:600}
+.day.fut{opacity:.55}
+.day.tk::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.day.now{outline:2px solid var(--ink)}
+.day.san{box-shadow:inset 0 0 0 2px #D4537E}
+
+.bars .b{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:8px;font-size:13px;margin:7px 0}
+.bars .t{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:99px;background:var(--active-strong)}
+.pixels{display:grid;grid-template-columns:12px repeat(31,minmax(0,1fr));gap:1.5px;margin-top:8px;font-size:8px;color:var(--soft);width:100%}
+.pixels span{aspect-ratio:1/1;border-radius:2px;background:var(--chip)}
+.pixels span.lb{background:transparent;aspect-ratio:auto;overflow:visible;white-space:nowrap;line-height:1}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:14px;color:var(--ink)}
+.item:last-child{border-bottom:none}
+.borrar{background:var(--borrar-bg);color:var(--placebo-ink);border:none;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;flex:none}
+details{border-bottom:1px solid var(--sep);padding:10px 0}details:last-child{border-bottom:none}
+summary{font-weight:600;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}summary::-webkit-details-marker{display:none}
+.pt{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+details p{font-size:14px;line-height:1.6;margin-top:6px}
+.big{font-size:28px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.stat{background:var(--tinte);border-radius:16px;padding:12px}
+.stat p:first-child{font-size:12px;color:var(--soft)}
+.stat p:last-child{font-size:17px;font-weight:600;margin-top:2px}
+
+body.sin-nav nav{display:none}
+.codigo{font-size:34px;letter-spacing:8px;font-weight:600;text-align:center;margin:12px 0 4px;color:var(--ink)}
+.nota{border-radius:16px;padding:9px 12px;margin-top:8px;font-size:14px;line-height:1.5;max-width:85%}
+.nota small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+.nota.mia{background:var(--nota-mia);margin-left:auto}
+.nota.suya{background:var(--nota-suya)}
+.notas{display:flex;flex-direction:column}
+.logo{display:block;margin:30px auto 6px;width:90px;height:90px}
+.ok{color:var(--ok)} .mal{color:var(--placebo-ink)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);backdrop-filter:blur(10px);
+  display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+nav button{background:none;border:none;color:var(--nav-ico);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--marca)}
+:root[data-tema=oscuro] .day{filter:brightness(.88)}
+:root[data-tema=oscuro] .day.now{outline-color:var(--marca)}
+:root[data-tema=oscuro] .pill.today{outline-color:var(--marca)}
+
+.moodedit{display:flex;gap:8px;align-items:center;margin-top:8px}
+.moodedit input[type=text]{flex:1}
+.moodedit input[type=color]{width:42px;height:40px;padding:2px;border-radius:12px;flex:none}
+.moodedit select{width:64px;flex:none}
+.x{background:none;border:none;color:var(--placebo-ink);font-size:20px;flex:none}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--sep);font-size:15px}
+.toggle:last-child{border-bottom:none}
+.toggle input{width:44px;height:24px;accent-color:var(--active-strong)}
+.modal{position:fixed;inset:0;background:rgba(60,52,137,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet{background:var(--card);border-radius:24px;padding:20px;width:100%;max-width:440px;animation:subir .25s ease}
+.sheet p{font-size:16px;line-height:1.5;margin-bottom:14px}
+.sheet input{margin-bottom:14px}
+@keyframes subir{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--toast);color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.note{font-size:12px;color:var(--soft);margin-top:8px;line-height:1.5}
+.seg{display:flex;background:var(--chip);border-radius:99px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:none;border-radius:99px;padding:8px;font-size:14px;color:var(--soft);font-weight:600}
+.seg button.sel{background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- ENTRAR -->
+<section class="screen" id="s-login">
+  <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="none" stroke="#C9BFF2" stroke-width="10"/><path d="M50 16a34 34 0 0 1 32 22" fill="none" stroke="#F4C0D1" stroke-width="10" stroke-linecap="round"/><circle cx="82" cy="38" r="8" fill="#fff" stroke="#3C3489" stroke-width="4"/></svg>
+  <h1 style="text-align:center">Órbita</h1>
+  <p class="sub" style="text-align:center">Tu ciclo, tu ánimo y tu diario, en un solo lugar.</p>
+  <div class="card">
+    <div class="seg" id="loginSeg"><button data-m="entrar" class="sel">Entrar</button><button data-m="crear">Crear cuenta</button></div>
+    <div id="loginNombreBox" hidden><label for="loginNombre">Tu nombre</label><input id="loginNombre" autocomplete="given-name"></div>
+    <label for="loginMail">Mail</label><input id="loginMail" type="email" autocomplete="email" inputmode="email">
+    <label for="loginPass">Contraseña</label><input id="loginPass" type="password" autocomplete="current-password">
+    <p class="note mal" id="loginError"></p>
+    <button class="btn" id="loginBtn" style="width:100%;margin-top:10px">Entrar</button>
+  </div>
+</section>
+
+<!-- BIENVENIDA -->
+<section class="screen" id="s-bienvenida">
+  <h1 style="margin-top:20px">¡Hola!</h1>
+  <p class="sub">¿Cómo vas a usar Órbita?</p>
+  <div class="card"><h2>Es mi app</h2><p class="note" style="margin-top:0">Para anotar tu ciclo, tu ánimo y tu diario.</p><button class="btn" id="bienMia" style="margin-top:12px">Empezar</button></div>
+  <div class="card"><h2>Me conecto con mi pareja</h2><p class="note" style="margin-top:0">Poné el código que te pasó desde su Órbita.</p>
+    <input id="bienCodigo" placeholder="ABC123" maxlength="6" autocapitalize="characters" style="margin-top:12px;text-transform:uppercase;letter-spacing:4px">
+    <p class="note mal" id="bienError"></p>
+    <button class="btn" id="bienConectar" style="margin-top:8px">Conectarme</button></div>
+  <button class="btn ghost small" id="bienSalir" style="margin-top:16px">Cerrar sesión</button>
+</section>
+
+<!-- VISTA DE ÉL -->
+<section class="screen" id="s-el"><div id="elBody"></div></section>
+
+<!-- DÍA -->
+<section class="screen on" id="s-inicio">
+  <div class="top">
+    <div class="daynav"><button id="diaAnt" aria-label="Día anterior">‹</button><span id="fecha"></span><button id="diaSig" aria-label="Día siguiente">›</button></div>
+    <span>Órbita</span>
+  </div>
+  <div id="avisoPasado" class="pasado" hidden><span>Estás anotando un día anterior</span><button id="irHoy">Volver a hoy</button></div>
+  <h1 id="hola"></h1>
+  <p class="sub" id="estado"></p>
+
+  <svg class="wheel" viewBox="0 0 240 240" id="wheel" role="img" aria-label="Rueda del ciclo"></svg>
+  <div class="legend" id="wheelLegend" style="justify-content:center"></div>
+
+  <div class="card" id="cardFase">
+    <div class="row" style="justify-content:flex-start"><span class="pt" id="fasePunto"></span><h2 id="faseTit" style="margin:0"></h2></div>
+    <p class="note" id="faseQue"></p>
+    <h3>Cómo te puede afectar</h3>
+    <p id="faseVos" style="font-size:14px;line-height:1.6"></p>
+    <p class="note">Es información general: cada cuerpo es distinto, y tus registros te van a mostrar tu propio patrón.</p>
+  </div>
+
+  <div class="card" id="cardPastilla">
+    <div class="row"><h2 style="margin:0">Pastilla</h2><span id="pillStatus" class="sub"></span></div>
+    <div class="strip" id="strip"></div>
+    <div class="legend"><span style="--c:var(--active)">Activas (1 a 21)</span><span style="--c:var(--placebo)">Placebo (22 a 28)</span></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="tomar"></button>
+      <button class="btn ghost small" id="placeboHoy">Empecé el placebo este día</button>
+    </div>
+  </div>
+
+  <div class="card" id="cardNotas" hidden><h2>Notitas</h2><div id="notasBox"></div></div>
+
+  <div class="card">
+    <h2>¿Cómo estás?</h2>
+    <p class="sub">Tocá todas las que sientas, las veces que quieras.</p>
+    <div class="chips" id="chips"></div>
+    <div class="avg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#85B7EB" stroke-width="2" stroke-linecap="round" aria-label="Peor"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".6" fill="#85B7EB"/><circle cx="15.5" cy="10" r=".6" fill="#85B7EB"/><path d="M8 17c2-2.2 6-2.2 8 0"/></svg>
+      <div class="avgbar" id="avgbar"><i></i></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#EF9F27" stroke-width="2" stroke-linecap="round" aria-label="Mejor"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".6" fill="#EF9F27"/><circle cx="15.5" cy="10" r=".6" fill="#EF9F27"/><path d="M8 14.5c2 2.4 6 2.4 8 0"/></svg>
+    </div>
+    <div class="log" id="moodlog"></div>
+  </div>
+
+  <div class="card">
+    <h2>Cuerpo</h2>
+    <h3 style="margin-top:0">Sangrado</h3>
+    <div class="chips" id="sangrado"></div>
+    <h3>Síntomas</h3>
+    <div class="chips" id="sintomas"></div>
+    <p class="note">Si marcaste algo por error, tocalo de nuevo y se desmarca.</p>
+    <h3>Período</h3>
+    <p class="sub" id="periodoTxt"></p>
+    <button class="btn ghost small" id="periodoBtn" style="margin-top:8px"></button>
+  </div>
+
+  <div class="card">
+    <h2>Movimiento</h2>
+    <div id="movLog"></div>
+    <div class="chips" id="movTipos"></div>
+    <div class="row" style="margin-top:4px">
+      <div style="flex:1"><label for="movMin">Minutos</label><input id="movMin" type="number" inputmode="numeric" min="1" placeholder="45"></div>
+      <div style="flex:1.4"><label for="movEnergia">Energía: <b id="movEnergiaTxt">Normal</b></label><input id="movEnergia" type="range" min="1" max="5" step="1" value="3"></div>
+    </div>
+    <button class="btn small" id="movAdd" style="margin-top:12px">Anotar actividad</button>
+  </div>
+
+  <div class="card" id="cardIntim">
+    <div class="row"><h2 style="margin:0">Intimidad</h2><button class="btn ghost small" id="intimLock" hidden>Bloquear</button></div>
+    <div id="intimBody"></div>
+  </div>
+
+  <div class="card">
+    <h2>Pregunta del día</h2>
+    <p id="pregunta" style="font-size:16px;line-height:1.5"></p>
+    <textarea id="respuesta" placeholder="Escribí lo que te salga…" style="margin-top:10px"></textarea>
+  </div>
+</section>
+
+<!-- CALENDARIO -->
+<section class="screen" id="s-calendario">
+  <div class="row">
+    <button class="btn ghost small" id="prevMes">‹</button>
+    <h1 id="mesTitulo" style="font-size:20px"></h1>
+    <button class="btn ghost small" id="nextMes">›</button>
+  </div>
+  <div class="card"><div class="cal" id="cal"></div>
+    <div class="legend" id="calLegend"></div>
+    <p class="note">Tocá un día para ver, completar o borrar lo que anotaste. El puntito es una pastilla marcada y el borde rosa, un día con sangrado.</p>
+  </div>
+  <div class="card">
+    <h2>Próximas fechas</h2>
+    <div id="prediccion"></div>
+  </div>
+  <div class="card">
+    <h2>Tus períodos</h2>
+    <p class="note" style="margin-top:0">Cargá acá los ciclos que tenés anotados. Con pastilla, cuenta el primer día del sangrado del placebo. Sin pastilla, el primer día del período.</p>
+    <div class="row" style="margin-top:4px">
+      <div style="flex:1"><label for="perDesde">Desde</label><input type="date" id="perDesde"></div>
+      <div style="flex:1"><label for="perHasta">Hasta</label><input type="date" id="perHasta"></div>
+    </div>
+    <p class="note">Si todavía no terminó, dejá "Hasta" vacío y marcalo después desde el día.</p>
+    <button class="btn small" id="perAdd" style="margin-top:10px">Agregar período</button>
+    <div id="perLista" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- DIARIO -->
+<section class="screen" id="s-diario">
+  <h1>Diario</h1>
+  <p class="sub">Tus respuestas a la pregunta de cada día.</p>
+  <div id="diarioLista"></div>
+</section>
+
+<!-- ESTADÍSTICAS -->
+<section class="screen" id="s-stats">
+  <h1>Tu órbita</h1>
+  <p class="sub">Cómo se mueven tu ánimo y tu energía con el ciclo.</p>
+  <div class="card"><h2 id="mesResumenTit">Tu mes</h2><div class="grid2" id="mesResumen"></div></div>
+  <div class="card"><h2>Ánimo por fase</h2><div class="bars" id="animoFase"></div></div>
+  <div class="card"><h2>Energía por fase</h2><div class="bars" id="energiaFase"></div></div>
+  <div class="card"><h2>Síntomas por fase</h2><div id="sintFase" class="log" style="margin-top:0"></div></div>
+  <div class="card"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el color de tu ánimo promedio: de azul (peor) a amarillo (mejor).</p><div class="pixels" id="pixels"></div></div>
+  <div class="card"><h2>Las fases</h2><p class="note" style="margin-top:0">Tocá una para leer qué pasa y cómo te puede afectar.</p><div id="fasesInfo"></div></div>
+  <div class="card" id="intimStats"></div>
+</section>
+
+<!-- AJUSTES -->
+<section class="screen" id="s-ajustes">
+  <h1>Ajustes</h1>
+  <div class="card" id="cuentaCard" hidden>
+    <h2>Tu cuenta</h2>
+    <p id="cuentaMail" style="font-size:15px"></p>
+    <p class="note" id="syncTxt"></p>
+    <button class="btn ghost small" id="salir" style="margin-top:10px">Cerrar sesión</button>
+  </div>
+  <div class="card">
+    <h2>Apariencia</h2>
+    <div class="seg temaSeg"><button data-t="claro">Claro</button><button data-t="oscuro">Oscuro</button><button data-t="auto">Automático</button></div>
+    <p class="note">Automático sigue el modo claro u oscuro de tu celu.</p>
+  </div>
+  <div class="card">
+    <h2>Nombres</h2>
+    <label for="nomYo">Tu nombre</label><input id="nomYo" type="text">
+    <label for="nomEl">El nombre de él</label><input id="nomEl" type="text">
+  </div>
+  <div class="card">
+    <h2>Tu ciclo</h2>
+    <div class="seg" id="modoSeg"><button data-m="pastilla">Con pastilla</button><button data-m="natural">Sin pastilla</button></div>
+    <div id="cfgPastilla">
+      <label for="inicioTira">Día que empezaste la tira actual (pastilla 1)</label><input id="inicioTira" type="date">
+      <label for="horaAviso">Hora del recordatorio</label><input id="horaAviso" type="time">
+      <p class="note">Tira de 21 activas + 7 placebo.</p>
+    </div>
+    <div id="cfgNatural">
+      <label for="durSangrado">¿Cuántos días te suele durar el período?</label><input id="durSangrado" type="number" min="2" max="10">
+      <p class="note">El largo del ciclo se calcula solo con los períodos que cargues en Calendario.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Tus estados de ánimo</h2>
+    <p class="note" style="margin-top:0">Nombre, color y cuánto suma al promedio (1 = muy mal, 5 = muy bien).</p>
+    <div id="moodEditor"></div>
+    <button class="btn ghost small" id="addMood" style="margin-top:12px">+ Agregar estado</button>
+  </div>
+  <div class="card">
+    <h2>Compartir con <span id="nomElTit"></span></h2>
+    <div id="vinculoBox"></div>
+    <h3>Qué puede ver</h3>
+    <div id="compartir"></div>
+    <label for="avisoEl">Avisarle si no marcaste la pastilla a las</label><input id="avisoEl" type="time">
+    <label for="avisoFase">Avisarle antes de cada fase, con cómo acompañarte</label>
+    <select id="avisoFase"><option value="0">No avisarle</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option></select>
+    <div class="stat" style="margin-top:12px"><p>Así le llegaría el próximo aviso</p><p id="previewEl" style="font-size:14px;font-weight:500;line-height:1.55"></p></div>
+  </div>
+  <div class="card">
+    <h2>Privacidad</h2>
+    <label for="pin">PIN para Intimidad (4 números, vacío = sin PIN)</label><input id="pin" type="password" inputmode="numeric" maxlength="4">
+  </div>
+  <div class="card">
+    <h2>Copia de seguridad</h2>
+    <p class="note" style="margin-top:0">Descargá todo lo que anotaste en un archivo, o recuperalo desde uno.</p>
+    <div class="row" style="margin-top:10px;justify-content:flex-start">
+      <button class="btn small" id="exportar">Descargar copia</button>
+      <label class="btn ghost small" style="margin:0;color:var(--soft)">Recuperar<input type="file" id="importar" accept=".json" hidden></label>
+    </div>
+  </div>
+</section>
+
+<nav>
+  <button class="on" data-s="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="18" cy="7" r="2" fill="currentColor"/></svg>Día</button>
+  <button data-s="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</button>
+  <button data-s="diario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h4"/></svg>Diario</button>
+  <button data-s="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Tu órbita</button>
+  <button data-s="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Ajustes</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <p id="mTxt"></p><input id="mInput">
+  <div class="row" style="justify-content:flex-end"><button class="btn ghost" id="mNo">Cancelar</button><button class="btn" id="mSi">Sí</button></div>
+</div></div>
+
+<script>
+const DAY = 86400000;
+const $ = id => document.getElementById(id);
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const fromIso = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const hoy = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const sumar = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dias = (a, b) => Math.round((b - a) / DAY);
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtLargo = d => cap(d.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' }));
+const fmtCorto = d => cap(d.toLocaleDateString('es-AR', { weekday:'short', day:'numeric', month:'short' })).replace('.', '');
+const hora = () => new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
+const enDias = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`;
+
+const PREGUNTAS = [
+  '¿Qué te dio paz hoy?', '¿Qué le agradecés a tu cuerpo hoy?', '¿Qué necesitás más esta semana?',
+  '¿Qué te hizo reír hoy?', '¿Qué emoción se quedó más tiempo con vos?', '¿Qué te gustaría soltar?',
+  '¿Cómo dormiste y cómo te afectó?', '¿Qué hiciste hoy solo para vos?', '¿Qué te dio energía y qué te la sacó?',
+  '¿Qué momento del día repetirías?', '¿Cómo te hablaste hoy?', '¿Qué te gustaría que él supiera de tu día?',
+  '¿Qué antojo tuviste hoy?', '¿Qué te preocupa y qué podés hacer con eso?', '¿De qué estás orgullosa esta semana?',
+  '¿Qué te hizo sentir querida hoy?', '¿Qué le dirías a tu yo de hace un año?', '¿Qué te gustaría hacer mañana?'
+];
+const SANGRADO = ['Nada', 'Manchado', 'Leve', 'Medio', 'Abundante'];
+const SINTOMAS = ['Cólicos', 'Hinchazón', 'Dolor de cabeza', 'Granitos', 'Pechos sensibles', 'Antojos', 'Cansancio', 'Insomnio', 'Libido alta', 'Libido baja', 'Náuseas', 'Dolor de espalda'];
+const MOV_TIPOS = ['Gimnasio', 'Caminata', 'Correr', 'Yoga', 'Baile', 'Bici', 'Pilates', 'Otro'];
+const ENERGIA = ['', 'Agotada', 'Baja', 'Normal', 'Buena', 'A full'];
+const INTIM_TIPOS = ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'];
+const PROTECCION = ['Pastilla', 'Preservativo', 'Ninguna'];
+const COMPARTIR = [['fase','Tu ciclo y tu fase'], ['pastillas','Qué días tomaste la pastilla'], ['animo','Tu ánimo del día'], ['sintomas','Tus síntomas'], ['movimiento','Tu movimiento y energía'], ['diario','Tus respuestas del diario'], ['intimidad','Intimidad']];
+
+const DEFAULT = {
+  nombres: { yo: '', el: 'Él' },
+  modo: 'pastilla',
+  inicioTira: iso(sumar(hoy(), -11)),
+  horaAviso: '09:00',
+  durSangrado: 5,
+  tomadas: {},
+  moods: [
+    { id:'m1', nombre:'Tranqui',     color:'#9FE1CB', valor:4 },
+    { id:'m2', nombre:'Con energía', color:'#FAC775', valor:5 },
+    { id:'m3', nombre:'Sensible',    color:'#F4C0D1', valor:3 },
+    { id:'m4', nombre:'Cansada',     color:'#CECBF6', valor:2 },
+    { id:'m5', nombre:'Irritable',   color:'#F5C4B3', valor:2 },
+    { id:'m6', nombre:'Triste',      color:'#B5D4F4', valor:1 }
+  ],
+  registrosAnimo: {}, diario: {}, cuerpo: {}, movimiento: {}, intimidad: {},
+  periodos: [],
+  compartir: { fase:true, pastillas:true, animo:false, sintomas:false, movimiento:false, diario:false, intimidad:false },
+  avisoEl: '11:00',
+  avisoFase: 2,
+  pin: ''
+};
+
+let CLAVE = 'orbita';
+let db;
+function normalizar(obj) {
+  const d = Object.assign(structuredClone(DEFAULT), obj || {});
+  d.periodos = (d.periodos || []).map(x => typeof x === 'string' ? { inicio:x, fin:null } : x);
+  d.nombres = Object.assign({ yo:'', el:'Él' }, d.nombres);
+  d.compartir = Object.assign({}, DEFAULT.compartir, d.compartir);
+  return d;
+}
+function cargarLocal() { db = normalizar(JSON.parse(localStorage.getItem(CLAVE) || '{}')); }
+cargarLocal();
+const guardar = () => { db._ts = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(db)); programarSync(); };
+
+const FASE_INFO = {
+  Menstrual: { c:'#F4C0D1', nombre:'Fase menstrual', aviso:'su fase menstrual',
+    que:'Empieza el primer día del sangrado. El estrógeno y la progesterona están en su punto más bajo.',
+    vos:'Podés tener menos energía, cólicos y ganas de estar más tranquila o para adentro. Es buen momento para descansar y moverte suave.',
+    el:'Puede estar con menos energía o con dolor. Mimos, paciencia, algo calentito o rico y planes tranquilos. No minimices el dolor.' },
+  Folicular: { c:'#C9BFF2', nombre:'Fase folicular', aviso:'su fase folicular',
+    que:'Va desde que termina el sangrado hasta antes de ovular. El estrógeno empieza a subir.',
+    vos:'Suelen volver la energía, el optimismo y las ganas de hacer cosas nuevas. Buen momento para entrenar más fuerte y arrancar proyectos.',
+    el:'Suele tener más energía y ganas de hacer cosas. Buen momento para proponerle planes y salidas.' },
+  Ovulatoria: { c:'#FAC775', nombre:'Fase ovulatoria', aviso:'su fase ovulatoria',
+    que:'Son unos días a mitad del ciclo en los que se libera el óvulo. El estrógeno llega a su punto más alto.',
+    vos:'Podés sentirte más sociable, más segura de vos y con la libido más alta. A algunas les da un dolorcito leve de un lado. Son tus días más fértiles.',
+    el:'Suele estar más sociable y con más ganas de cercanía: ideal para una cita o un plan juntos. Son sus días más fértiles, así que ojo con la protección si no buscan un embarazo.' },
+  'Lútea': { c:'#9FE1CB', nombre:'Fase lútea', aviso:'su fase lútea',
+    que:'Va desde después de ovular hasta el próximo período. Sube la progesterona y, hacia el final, bajan las hormonas.',
+    vos:'Al principio podés estar más tranquila. Hacia el final pueden aparecer síntomas premenstruales: sensibilidad, irritabilidad, hinchazón, antojos o cansancio.',
+    el:'Hacia el final puede estar más sensible o irritable, con hinchazón o antojos. Más paciencia, no te lo tomes personal, preguntale qué necesita y sumá algún snack rico.' },
+  Activas: { c:'#C9BFF2', nombre:'Pastillas activas', aviso:'una tira nueva',
+    que:'Mientras tomás las pastillas activas, las hormonas se mantienen estables y no hay ovulación.',
+    vos:'El ánimo y la energía suelen ser más parejos. Si notás cambios, anotarlos te ayuda a ver si se repiten.',
+    el:'Sus hormonas están estables por la pastilla. Lo que más la ayuda: recordarle la pastilla si ves que no la marcó.' },
+  Placebo: { c:'#F4C0D1', nombre:'Semana de placebo', aviso:'su semana de placebo',
+    que:'Al dejar las hormonas por unos días aparece el sangrado por privación. No es un período natural.',
+    vos:'Pueden aparecer cólicos, dolor de cabeza, hinchazón o más sensibilidad. Es normal tener menos energía.',
+    el:'Está en su semana de descanso y puede tener sangrado, cólicos o estar más sensible. Mimos, paciencia y planes tranquilos.' }
+};
+const faseClave = f => !f ? null : f.startsWith('Semana') ? 'Activas' : f;
+
+const inicios = () => db.periodos.map(x => x.inicio).sort();
+function durPeriodo() {
+  const cerr = db.periodos.filter(x => x.fin).map(x => dias(fromIso(x.inicio), fromIso(x.fin)) + 1).filter(d => d >= 1 && d <= 12);
+  return cerr.length ? Math.round(cerr.reduce((a,b)=>a+b,0) / cerr.length) : (db.durSangrado || 5);
+}
+function finDe(per) { return per.fin ? fromIso(per.fin) : sumar(fromIso(per.inicio), durPeriodo() - 1); }
+const periodoDe = fecha => db.periodos.find(x => fecha >= fromIso(x.inicio) && fecha <= finDe(x) && fecha <= hoy());
+let sel = hoy();
+let intimAbierta = false;
+const K = () => iso(sel);
+const esHoy = () => K() === iso(hoy());
+
+function dialogo(texto, { input = false, tipo = 'text', ok = 'Sí' } = {}) {
+  return new Promise(res => {
+    const m = $('modal'), inp = $('mInput');
+    $('mTxt').textContent = texto; $('mSi').textContent = ok;
+    inp.hidden = !input; inp.type = tipo; inp.value = '';
+    inp.inputMode = tipo === 'password' ? 'numeric' : 'text';
+    m.hidden = false; if (input) setTimeout(() => inp.focus(), 50);
+    const cerrar = v => { m.hidden = true; $('mSi').onclick = $('mNo').onclick = m.onclick = inp.onkeydown = null; res(v); };
+    $('mSi').onclick = () => cerrar(input ? inp.value : true);
+    $('mNo').onclick = () => cerrar(input ? null : false);
+    m.onclick = e => { if (e.target === m) cerrar(input ? null : false); };
+    inp.onkeydown = e => { if (e.key === 'Enter') cerrar(inp.value); };
+  });
+}
+const confirmar = (t, ok = 'Sí') => dialogo(t, { ok });
+const pedir = (t, tipo = 'text', ok = 'Listo') => dialogo(t, { input:true, tipo, ok });
+const pedirPin = async () => { const p = await pedir('Tu PIN', 'password', 'Desbloquear'); if (p === null) return false; if (p === db.pin) return true; toast('PIN incorrecto'); return false; };
+
+const temaMQ = matchMedia('(prefers-color-scheme: dark)');
+function aplicarTema() {
+  const t = localStorage.getItem('orbita:tema') || 'auto';
+  const oscuro = t === 'oscuro' || (t === 'auto' && temaMQ.matches);
+  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
+  document.querySelector('meta[name=theme-color]').content = oscuro ? '#16133A' : '#F6F1FB';
+  document.querySelectorAll('.temaSeg button').forEach(b => b.classList.toggle('sel', b.dataset.t === t));
+}
+function prepararTema() {
+  document.querySelectorAll('.temaSeg button').forEach(b => b.onclick = () => { localStorage.setItem('orbita:tema', b.dataset.t); aplicarTema(); });
+  aplicarTema();
+}
+temaMQ.addEventListener('change', aplicarTema);
+aplicarTema();
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove('on'), 1800); }
+
+/* ---------- ciclo ---------- */
+function statsCiclo() {
+  const p = inicios();
+  const difs = [];
+  for (let i = 1; i < p.length; i++) { const d = dias(fromIso(p[i-1]), fromIso(p[i])); if (d >= 15 && d <= 60) difs.push(d); }
+  const largo = difs.length ? Math.round(difs.reduce((a,b)=>a+b,0) / difs.length) : 28;
+  const desv = difs.length > 1 ? Math.sqrt(difs.reduce((s,d)=>s+(d-largo)**2,0) / difs.length) : 0;
+  return { largo, margen: Math.max(2, Math.round(desv)), ciclos: difs.length, ultimos: difs.slice(-6) };
+}
+
+function info(fecha) {
+  if (db.modo === 'pastilla') {
+    const n = dias(fromIso(db.inicioTira), fecha);
+    const dia = ((n % 28) + 28) % 28 + 1;
+    const placebo = dia >= 22;
+    return {
+      dia, largo: 28,
+      fase: dia <= 7 ? 'Semana 1' : dia <= 14 ? 'Semana 2' : dia <= 21 ? 'Semana 3' : 'Placebo',
+      color: placebo ? '#F4C0D1' : '#E4DDF7',
+      segs: [{ n:'Activas', c:'#C9BFF2', d:1, h:21 }, { n:'Placebo', c:'#F4C0D1', d:22, h:28 }],
+      texto: placebo ? `Día ${dia} · Semana de placebo · Nueva tira ${enDias(29 - dia)}`
+                     : `Día ${dia} · Pastillas activas · Placebo ${enDias(22 - dia)}`
+    };
+  }
+  const p = inicios().filter(x => fromIso(x) <= fecha);
+  const { largo } = statsCiclo();
+  const P = durPeriodo();
+  const ov = largo - 14;
+  const segs = [
+    { n:'Menstrual',  c:'#F4C0D1', d:1,      h:P },
+    { n:'Folicular',  c:'#C9BFF2', d:P+1,    h:ov-2 },
+    { n:'Ovulatoria', c:'#FAC775', d:ov-1,   h:ov+1 },
+    { n:'Lútea',      c:'#9FE1CB', d:ov+2,   h:largo }
+  ];
+  if (!p.length) return { dia:null, largo, segs, fase:null, color:'#F1EDFB', texto:'Cargá tu último período en Calendario para ver tu fase' };
+  let dia = dias(fromIso(p[p.length-1]), fecha) + 1;
+  if (fecha > hoy() && dia > largo) dia = (dia - 1) % largo + 1;
+  const s = segs.find(s => dia >= s.d && dia <= s.h);
+  const fase = s ? s.n : 'Lútea';
+  const falta = largo - dia + 1;
+  return { dia, largo, segs, fase, color: s ? s.c : '#9FE1CB',
+    texto: falta > 0 ? `Día ${dia} · Fase ${fase.toLowerCase()} · Período ${enDias(falta)} (aprox.)`
+                     : `Día ${dia} · Tu período se está atrasando ${-falta + 1} días` };
+}
+const FASES = () => db.modo === 'pastilla' ? ['Semana 1','Semana 2','Semana 3','Placebo'] : ['Menstrual','Folicular','Ovulatoria','Lútea'];
+
+/* ---------- dibujos ---------- */
+function ruedaSVG(inf) {
+  const r = 92, c = 120, circ = 2*Math.PI*r, seg = circ / inf.largo;
+  let svg = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--track)" stroke-width="22"/>`;
+  inf.segs.forEach(s => {
+    const largo = Math.max(0, (s.h - s.d + 1) * seg - 6);
+    svg += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${s.c}" stroke-width="22" stroke-linecap="round"
+      stroke-dasharray="${largo} ${circ}" stroke-dashoffset="${-(s.d - 1) * seg - 3}" transform="rotate(-90 ${c} ${c})"/>`;
+  });
+  if (inf.dia) {
+    const d = Math.min(inf.dia, inf.largo), ang = ((d - 0.5) / inf.largo) * 2*Math.PI - Math.PI/2;
+    svg += `<circle cx="${c + r*Math.cos(ang)}" cy="${c + r*Math.sin(ang)}" r="13" fill="var(--card)" stroke="var(--marca)" stroke-width="4"/>
+      <text x="${c}" y="${c+4}" text-anchor="middle" font-size="46" font-weight="600" fill="var(--ink)" font-family="Quicksand">${inf.dia}</text>
+      <text x="${c}" y="${c+28}" text-anchor="middle" font-size="14" fill="var(--soft)" font-family="Quicksand">de ${inf.largo}</text>`;
+  } else {
+    svg += `<text x="${c}" y="${c+6}" text-anchor="middle" font-size="16" fill="var(--soft)" font-family="Quicksand">Sin datos todavía</text>`;
+  }
+  return svg;
+}
+function tiraHTML(fecha, inf) {
+  const inicio = sumar(fecha, -(inf.dia - 1));
+  let h = '';
+  for (let i = 1; i <= 28; i++) {
+    const f = iso(sumar(inicio, i - 1));
+    h += `<div class="${'pill' + (i >= 22 ? ' placebo' : '') + (db.tomadas[f] ? ' taken' : '') + (i === inf.dia ? ' today' : '')}">${i}</div>`;
+  }
+  return h;
+}
+function proximaFase(desde) {
+  const actual = faseClave(info(desde).fase);
+  for (let i = 1; i <= 45; i++) {
+    const f = faseClave(info(sumar(desde, i)).fase);
+    if (f && f !== actual) return { fase:f, en:i };
+  }
+  return null;
+}
+
+/* ---------- día ---------- */
+function pintarDia() {
+  const k = K(), inf = info(sel);
+  $('fecha').textContent = esHoy() ? 'Hoy, ' + fmtLargo(sel).split(', ')[1] : fmtLargo(sel);
+  $('diaSig').style.visibility = esHoy() ? 'hidden' : 'visible';
+  $('avisoPasado').hidden = esHoy();
+  $('hola').textContent = esHoy() ? (db.nombres.yo ? `Hola, ${db.nombres.yo}` : 'Hola') : fmtLargo(sel);
+  $('estado').textContent = inf.texto;
+
+  $('wheel').innerHTML = ruedaSVG(inf);
+  $('wheelLegend').innerHTML = db.modo === 'natural' ? inf.segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('') : '';
+  const fi = FASE_INFO[faseClave(inf.fase)];
+  $('cardFase').hidden = !fi;
+  if (fi) { $('faseTit').textContent = fi.nombre; $('fasePunto').style.background = fi.c; $('faseQue').textContent = fi.que; $('faseVos').textContent = fi.vos; }
+
+  // pastilla
+  $('cardPastilla').hidden = db.modo !== 'pastilla';
+  if (db.modo === 'pastilla') {
+    $('strip').innerHTML = tiraHTML(sel, inf);
+    const t = db.tomadas[k];
+    $('pillStatus').textContent = t ? (t.includes(':') ? `Tomada ${t}` : 'Tomada') : 'Pendiente';
+    $('tomar').textContent = t ? 'Desmarcar' : (inf.dia >= 22 ? 'Marcar placebo tomado' : 'Marcar como tomada');
+    $('placeboHoy').textContent = esHoy() ? 'Empecé el placebo hoy' : 'Empecé el placebo este día';
+  }
+
+  pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
+  $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
+  $('respuesta').value = db.diario[k]?.texto || '';
+}
+
+$('diaAnt').onclick = () => { sel = sumar(sel, -1); pintarDia(); };
+$('diaSig').onclick = () => { if (!esHoy()) { sel = sumar(sel, 1); pintarDia(); } };
+$('irHoy').onclick = () => { sel = hoy(); pintarDia(); };
+
+$('tomar').onclick = () => {
+  const k = K();
+  if (db.tomadas[k]) { delete db.tomadas[k]; toast('Desmarcada'); }
+  else { db.tomadas[k] = esHoy() ? hora() : 'después'; toast('Pastilla marcada'); }
+  guardar(); pintarDia();
+  const p = document.querySelector('.pill.today'); p?.classList.add('pop'); setTimeout(()=>p?.classList.remove('pop'), 250);
+};
+$('placeboHoy').onclick = async () => {
+  if (!await confirmar(`¿Empezaste las pastillas placebo el ${fmtLargo(sel).toLowerCase()}? La tira se va a acomodar para que ese día sea el 22.`)) return;
+  db.inicioTira = iso(sumar(sel, -21)); guardar(); pintarDia(); toast('Tira acomodada');
+};
+
+function promedioAnimo(k) {
+  const vals = (db.registrosAnimo[k] || []).map(r => db.moods.find(m => m.id === r.id)).filter(Boolean);
+  return vals.length ? vals.reduce((s,m)=>s+Number(m.valor),0) / vals.length : null;
+}
+function pintarAnimo() {
+  const k = K(), regs = db.registrosAnimo[k] || [];
+  const chips = $('chips'); chips.innerHTML = '';
+  db.moods.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = m.nombre; b.style.background = m.color; b.style.color = '#2C2470';
+    b.onclick = () => { (db.registrosAnimo[k] ||= []).push({ id:m.id, hora: esHoy() ? hora() : '' }); guardar(); pintarAnimo(); };
+    chips.appendChild(b);
+  });
+  const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ Nuevo';
+  add.onclick = async () => { const n = await pedir('¿Cómo se llama el nuevo estado?', 'text', 'Agregar'); if (n?.trim()) { db.moods.push({ id:'m'+Date.now(), nombre:cap(n.trim()), color:'#E4DDF7', valor:3 }); guardar(); pintarAnimo(); } };
+  chips.appendChild(add);
+
+  const avg = promedioAnimo(k);
+  $('avgbar').classList.toggle('vacio', avg === null);
+  if (avg !== null) $('avgbar').firstElementChild.style.left = ((avg - 1) / 4 * 100) + '%';
+  $('moodlog').innerHTML = regs.length
+    ? regs.map((r,i) => { const m = db.moods.find(x=>x.id===r.id); return m ? `<div class="item"><span>${r.hora ? r.hora + ' · ' : 'Anotado después · '}${esc(m.nombre)}</span><button class="borrar" data-i="${i}">Borrar</button></div>` : ''; }).join('')
+    : (esHoy() ? 'Todavía no anotaste cómo estás hoy.' : 'No anotaste ánimo este día.');
+  document.querySelectorAll('#moodlog .borrar').forEach(b => b.onclick = () => { regs.splice(+b.dataset.i,1); if (!regs.length) delete db.registrosAnimo[k]; guardar(); pintarAnimo(); toast('Borrado'); });
+}
+
+function chipsSeleccion(cont, opciones, actual, multi, alCambiar) {
+  cont.innerHTML = '';
+  opciones.forEach(op => {
+    const b = document.createElement('button');
+    const on = multi ? actual.includes(op) : actual === op;
+    b.className = 'chip' + (on ? ' sel' : ''); b.textContent = op;
+    b.onclick = () => alCambiar(op, on);
+    cont.appendChild(b);
+  });
+}
+function pintarCuerpo() {
+  const k = K(), c = db.cuerpo[k] || { sangrado:'Nada', sintomas:[] };
+  const ultimo = [...db.periodos].filter(x => fromIso(x.inicio) <= sel).sort((a,b) => a.inicio < b.inicio ? 1 : -1)[0];
+  const abierto = ultimo && !ultimo.fin ? ultimo : null;
+  const dentro = db.periodos.find(x => x.fin && sel >= fromIso(x.inicio) && sel <= fromIso(x.fin));
+  const btn = $('periodoBtn');
+  if (dentro) {
+    $('periodoTxt').textContent = `Período del ${fmtCorto(fromIso(dentro.inicio))} al ${fmtCorto(fromIso(dentro.fin))}.`;
+    btn.textContent = 'Terminó este día';
+    btn.onclick = () => { dentro.fin = k; guardar(); pintarCuerpo(); toast('Fin del período actualizado'); };
+    btn.hidden = k === dentro.fin;
+  } else if (abierto && dias(fromIso(abierto.inicio), sel) < 15) {
+    $('periodoTxt').textContent = `Tu período empezó el ${fmtCorto(fromIso(abierto.inicio))}. ¿Ya terminó?`;
+    btn.textContent = esHoy() ? 'Terminó hoy' : 'Terminó este día'; btn.hidden = false;
+    btn.onclick = () => { abierto.fin = k; guardar(); pintarCuerpo(); toast('Período cerrado'); };
+  } else {
+    $('periodoTxt').textContent = 'Marcá el primer día y después el último: así la app aprende cuánto te dura.';
+    btn.textContent = esHoy() ? 'Me vino hoy' : 'Empezó este día'; btn.hidden = false;
+    btn.onclick = () => { db.periodos = db.periodos.filter(x => x.inicio !== k); db.periodos.push({ inicio:k, fin:null }); guardar(); pintarCuerpo(); toast('Inicio del período anotado'); };
+  }
+  chipsSeleccion($('sangrado'), SANGRADO, c.sangrado, false, op => { db.cuerpo[k] = { ...c, sangrado:op }; guardar(); pintarCuerpo(); });
+  chipsSeleccion($('sintomas'), SINTOMAS, c.sintomas, true, (op, on) => {
+    db.cuerpo[k] = { ...c, sintomas: on ? c.sintomas.filter(x=>x!==op) : [...c.sintomas, op] }; guardar(); pintarCuerpo();
+  });
+}
+
+let movTipo = 'Gimnasio';
+function pintarMov() {
+  const k = K(), lista = db.movimiento[k] || [];
+  chipsSeleccion($('movTipos'), MOV_TIPOS, movTipo, false, op => { movTipo = op; pintarMov(); });
+  $('movLog').innerHTML = lista.length
+    ? '<h3 style="margin-top:0">Anotado este día</h3>' + lista.map((m,i) => `<div class="item"><span>${esc(m.tipo)}${m.min ? ' · ' + m.min + ' min' : ''} · Energía ${ENERGIA[m.energia].toLowerCase()}</span><button class="borrar" data-i="${i}">Borrar</button></div>`).join('') + '<h3>Agregar otra</h3>'
+    : '';
+  document.querySelectorAll('#movLog .borrar').forEach(b => b.onclick = () => { lista.splice(+b.dataset.i,1); if (!lista.length) delete db.movimiento[k]; guardar(); pintarMov(); toast('Actividad borrada'); });
+}
+$('movEnergia').oninput = e => $('movEnergiaTxt').textContent = ENERGIA[e.target.value];
+$('movAdd').onclick = () => {
+  (db.movimiento[K()] ||= []).push({ tipo: movTipo, min: Number($('movMin').value) || null, energia: Number($('movEnergia').value) });
+  $('movMin').value = ''; guardar(); pintarMov(); toast('Actividad anotada');
+};
+
+function pintarIntim() {
+  const body = $('intimBody');
+  const bloqueada = db.pin && !intimAbierta;
+  $('intimLock').hidden = !db.pin || bloqueada;
+  if (bloqueada) {
+    body.innerHTML = `<div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><p class="sub" style="margin:6px 0 10px">Esta sección está protegida</p><button class="btn small" id="intimAbrir">Desbloquear</button></div>`;
+    $('intimAbrir').onclick = async () => { if (await pedirPin()) { intimAbierta = true; pintarIntim(); } };
+    return;
+  }
+  const k = K(), r = db.intimidad[k] || { veces:0, tipos:[], proteccion:[] };
+  body.innerHTML = `
+    <label style="margin-top:12px">¿Cuántas veces?</label>
+    <div class="stepper"><button id="iMenos" aria-label="Menos">−</button><b>${r.veces}</b><button id="iMas" aria-label="Más">+</button></div>
+    <h3>Tipo</h3><div class="chips" id="iTipos"></div>
+    <h3>Protección</h3><div class="chips" id="iProt"></div>
+    ${db.intimidad[k] ? '<button class="borrar" id="iBorrar" style="margin-top:14px">Borrar lo de este día</button>' : ''}`;
+  const set = cambio => { const n = { ...r, ...cambio }; if (n.veces <= 0 && !n.tipos.length) delete db.intimidad[k]; else db.intimidad[k] = n; guardar(); pintarIntim(); };
+  $('iMenos').onclick = () => set({ veces: Math.max(0, r.veces - 1) });
+  $('iMas').onclick = () => set({ veces: r.veces + 1 });
+  if ($('iBorrar')) $('iBorrar').onclick = async () => { if (await confirmar('¿Borrar lo que anotaste de intimidad este día?', 'Sí, borrar')) { delete db.intimidad[k]; guardar(); pintarIntim(); toast('Borrado'); } };
+  chipsSeleccion($('iTipos'), INTIM_TIPOS, r.tipos, true, (op, on) => set({ tipos: on ? r.tipos.filter(x=>x!==op) : [...r.tipos, op], veces: Math.max(1, r.veces) }));
+  chipsSeleccion($('iProt'), PROTECCION, r.proteccion, true, (op, on) => set({ proteccion: on ? r.proteccion.filter(x=>x!==op) : [...r.proteccion, op] }));
+}
+$('intimLock').onclick = () => { intimAbierta = false; pintarIntim(); };
+
+$('respuesta').addEventListener('input', e => {
+  db.diario[K()] = { pregunta: $('pregunta').textContent, texto: e.target.value }; guardar();
+});
+
+/* ---------- calendario ---------- */
+let mesVista = new Date(hoy().getFullYear(), hoy().getMonth(), 1);
+function pintarCalendario() {
+  $('mesTitulo').textContent = cap(mesVista.toLocaleDateString('es-AR', { month:'long', year:'numeric' }));
+  const cal = $('cal');
+  cal.innerHTML = ['L','M','M','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('');
+  const offset = (mesVista.getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) cal.appendChild(document.createElement('div'));
+  const total = new Date(mesVista.getFullYear(), mesVista.getMonth()+1, 0).getDate();
+  for (let d = 1; d <= total; d++) {
+    const f = new Date(mesVista.getFullYear(), mesVista.getMonth(), d), k = iso(f), inf = info(f);
+    const b = document.createElement('button');
+    const san = (db.cuerpo[k] && db.cuerpo[k].sangrado !== 'Nada') || !!periodoDe(f);
+    b.className = ['day', db.tomadas[k] ? 'tk' : '', k === iso(hoy()) ? 'now' : '', f > hoy() ? 'fut' : '', san ? 'san' : ''].join(' ');
+    b.style.background = inf.color; b.textContent = d;
+    b.onclick = () => { if (f > hoy()) return toast('Ese día todavía no llegó'); sel = f; ir('inicio'); };
+    cal.appendChild(b);
+  }
+  $('calLegend').innerHTML = info(hoy()).segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('');
+  pintarPrediccion(); pintarPeriodos();
+}
+$('prevMes').onclick = () => { mesVista.setMonth(mesVista.getMonth()-1); pintarCalendario(); };
+$('nextMes').onclick = () => { mesVista.setMonth(mesVista.getMonth()+1); pintarCalendario(); };
+
+function pintarPrediccion() {
+  const h = hoy(), out = [];
+  if (db.modo === 'pastilla') {
+    const inf = info(h);
+    const placebo = inf.dia >= 22 ? sumar(h, 28 - inf.dia + 22) : sumar(h, 22 - inf.dia);
+    const tira = sumar(h, 29 - inf.dia);
+    out.push(['Próxima semana de placebo', `${fmtCorto(placebo)} (${enDias(dias(h, placebo))})`]);
+    out.push(['Próxima tira nueva', `${fmtCorto(tira)} (${enDias(dias(h, tira))})`]);
+    out.push(['Para tener en cuenta', 'Con la pastilla, el sangrado del placebo no es un período natural. Cuando la dejes, pasá a "Sin pastilla" en Ajustes y la app va a predecir con tus propios ciclos.']);
+  } else {
+    const p = inicios(), st = statsCiclo();
+    if (!p.length) out.push(['Todavía no hay datos', 'Cargá abajo el primer día de tus últimos períodos.']);
+    else {
+      let base = fromIso(p[p.length-1]);
+      for (let i = 0; i < 3; i++) {
+        base = sumar(base, st.largo);
+        if (base < h) { i--; continue; }
+        out.push([i === 0 ? 'Próximo período' : `Período ${i + 1}`, `${fmtCorto(base)} · ±${st.margen} días`]);
+      }
+      out.push(['Tu ciclo promedio', st.ciclos ? `${st.largo} días (con ${st.ciclos} ${st.ciclos === 1 ? 'ciclo' : 'ciclos'})` : '28 días (todavía es un estimado: cargá al menos 2 períodos)']);
+      if (st.ciclos < 3) out.push(['Para tener en cuenta', 'Los primeros ciclos después de dejar la pastilla pueden variar. La predicción mejora con cada período que anotes.']);
+    }
+  }
+  $('prediccion').innerHTML = out.map(([a,b]) => `<p class="sub" style="margin-top:8px">${a}</p><p style="font-size:15px;line-height:1.5">${b}</p>`).join('');
+}
+
+function pintarPeriodos() {
+  const lista = [...db.periodos].sort((a,b) => a.inicio < b.inicio ? 1 : -1);
+  $('perLista').innerHTML = lista.length ? lista.map((x,i) => {
+    const ini = fromIso(x.inicio), sig = lista[i-1];
+    const fAnio = d => d.toLocaleDateString('es-AR', { day:'numeric', month:'short', year:'numeric' }).replace('.', '');
+    const rango = x.fin ? `${fAnio(ini)} al ${fAnio(fromIso(x.fin))} · ${dias(ini, fromIso(x.fin)) + 1} días`
+      : `${fAnio(ini)} · ${i === 0 && dias(ini, hoy()) < 15 ? 'En curso' : 'Sin fecha de fin'}`;
+    const ciclo = sig ? `<br><span class="sub" style="font-size:12px">Ciclo de ${dias(ini, fromIso(sig.inicio))} días</span>` : '';
+    return `<div class="item"><span>${rango}${ciclo}</span><button class="borrar" data-p="${x.inicio}">Borrar</button></div>`;
+  }).join('') : '<p class="log">Todavía no cargaste períodos.</p>';
+  document.querySelectorAll('#perLista .borrar').forEach(b => b.onclick = async () => {
+    if (!await confirmar('¿Borrar este período?', 'Sí, borrar')) return;
+    db.periodos = db.periodos.filter(x => x.inicio !== b.dataset.p); guardar(); pintarCalendario(); toast('Período borrado');
+  });
+}
+$('perAdd').onclick = () => {
+  const d = $('perDesde').value, h = $('perHasta').value;
+  if (!d) return toast('Elegí el día que empezó');
+  if (h && h < d) return toast('"Hasta" tiene que ser después de "Desde"');
+  db.periodos = db.periodos.filter(x => x.inicio !== d);
+  db.periodos.push({ inicio:d, fin:h || null });
+  $('perDesde').value = ''; $('perHasta').value = ''; guardar(); pintarCalendario(); toast('Período agregado');
+};
+
+/* ---------- diario ---------- */
+function pintarDiario() {
+  const cont = $('diarioLista');
+  const keys = Object.keys(db.diario).filter(k => db.diario[k].texto?.trim()).sort().reverse();
+  cont.innerHTML = keys.length ? '' : '<div class="card"><p class="sub">Cuando respondas la pregunta del día, aparece acá.</p></div>';
+  keys.forEach(k => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<p class="sub"></p><h2 style="margin:6px 0"></h2><p style="line-height:1.6;white-space:pre-wrap"></p>`;
+    c.children[0].textContent = fmtLargo(fromIso(k)) + ' · ' + (info(fromIso(k)).fase || '');
+    c.children[1].textContent = db.diario[k].pregunta; c.children[2].textContent = db.diario[k].texto;
+    cont.appendChild(c);
+  });
+}
+
+/* ---------- estadísticas ---------- */
+function barras(cont, datos, max, fmt) {
+  cont.innerHTML = datos.map(([n, v, cant]) => `<div class="b"><span>${n}</span><div class="t"><i style="width:${v == null ? 0 : v / max * 100}%"></i></div><span>${v == null ? '–' : fmt(v)}</span></div>`).join('')
+    + `<p class="note">Con más días anotados, más claro se ve el patrón.</p>`;
+}
+const colorAnimo = v => ['#85B7EB','#B5D4F4','#CECBF6','#F4C0D1','#FAC775','#EF9F27'][Math.round((v - 1) / 4 * 5)];
+
+function pintarStats() {
+  const fases = FASES();
+  const acc = Object.fromEntries(fases.map(f => [f, { a:[], e:[], s:{} }]));
+  const fechas = new Set([...Object.keys(db.registrosAnimo), ...Object.keys(db.movimiento), ...Object.keys(db.cuerpo)]);
+  fechas.forEach(k => {
+    const f = info(fromIso(k)).fase; if (!acc[f]) return;
+    const a = promedioAnimo(k); if (a !== null) acc[f].a.push(a);
+    (db.movimiento[k] || []).forEach(m => acc[f].e.push(m.energia));
+    (db.cuerpo[k]?.sintomas || []).forEach(s => acc[f].s[s] = (acc[f].s[s] || 0) + 1);
+  });
+  const prom = arr => arr.length ? arr.reduce((a,b)=>a+b,0) / arr.length : null;
+  barras($('animoFase'), fases.map(f => [f, prom(acc[f].a)]), 5, v => v.toFixed(1).replace('.', ','));
+  barras($('energiaFase'), fases.map(f => [f, prom(acc[f].e)]), 5, v => v.toFixed(1).replace('.', ','));
+  $('sintFase').innerHTML = fases.map(f => {
+    const top = Object.entries(acc[f].s).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
+    return `<b style="color:var(--ink)">${f}:</b> ${top || 'Sin datos todavía'}`;
+  }).join('<br>');
+
+  // resumen del mes
+  const h = hoy(), y = h.getFullYear(), m = h.getMonth();
+  const delMes = obj => Object.keys(obj).filter(k => { const d = fromIso(k); return d.getFullYear() === y && d.getMonth() === m; });
+  const diasMes = h.getDate();
+  const tomadas = delMes(db.tomadas).length;
+  const cuenta = {}; delMes(db.registrosAnimo).forEach(k => db.registrosAnimo[k].forEach(r => cuenta[r.id] = (cuenta[r.id] || 0) + 1));
+  const topMood = db.moods.find(x => x.id === Object.entries(cuenta).sort((a,b)=>b[1]-a[1])[0]?.[0]);
+  const mejorFase = fases.map(f => [f, prom(acc[f].a)]).filter(x => x[1] !== null).sort((a,b)=>b[1]-a[1])[0];
+  const actividades = delMes(db.movimiento).reduce((s,k)=>s+db.movimiento[k].length,0);
+  $('mesResumenTit').textContent = 'Tu ' + h.toLocaleDateString('es-AR', { month:'long' });
+  $('mesResumen').innerHTML = [
+    ['Pastillas marcadas', db.modo === 'pastilla' ? `${tomadas} de ${diasMes}` : '–'],
+    ['Ánimo más frecuente', topMood ? esc(topMood.nombre) : '–'],
+    ['Mejor fase', mejorFase ? mejorFase[0] : '–'],
+    ['Actividades', actividades]
+  ].map(([a,b]) => `<div class="stat"><p>${a}</p><p>${b}</p></div>`).join('');
+
+  // año en píxeles
+  $('pixTit').textContent = `Tu ${y} en píxeles`;
+  let px = '<span class="lb"></span>' + Array.from({length:31}, (_,i) => `<span class="lb" style="text-align:center">${(i+1) % 5 === 0 && i < 29 ? i+1 : ''}</span>`).join('');
+  'EFMAMJJASOND'.split('').forEach((letra, mi) => {
+    px += `<span class="lb">${letra}</span>`;
+    const tot = new Date(y, mi+1, 0).getDate();
+    for (let d = 1; d <= 31; d++) {
+      if (d > tot) { px += '<span class="lb"></span>'; continue; }
+      const v = promedioAnimo(iso(new Date(y, mi, d)));
+      px += `<span${v !== null ? ` style="background:${colorAnimo(v)}"` : ''}></span>`;
+    }
+  });
+  $('pixels').innerHTML = px;
+
+  $('fasesInfo').innerHTML = ['Menstrual','Folicular','Ovulatoria','Lútea','Activas','Placebo'].map(f => {
+    const x = FASE_INFO[f];
+    return `<details><summary><span class="pt" style="background:${x.c}"></span>${x.nombre}${f === 'Activas' ? ' (con pastilla)' : f === 'Placebo' ? ' (con pastilla)' : ''}</summary><p class="sub">${x.que}</p><p>${x.vos}</p></details>`;
+  }).join('');
+
+  // intimidad
+  const box = $('intimStats');
+  if (db.pin && !intimAbierta) {
+    box.innerHTML = `<div class="row"><h2 style="margin:0">Intimidad</h2><button class="btn ghost small" id="statsAbrir">Desbloquear</button></div>`;
+    $('statsAbrir').onclick = async () => { if (await pedirPin()) { intimAbierta = true; pintarStats(); } };
+    return;
+  }
+  const delAnio = Object.keys(db.intimidad).filter(k => fromIso(k).getFullYear() === y);
+  const porMes = Array(12).fill(0); delAnio.forEach(k => porMes[fromIso(k).getMonth()] += db.intimidad[k].veces);
+  const mesK = delAnio.filter(k => fromIso(k).getMonth() === m);
+  const tipos = {}; mesK.forEach(k => db.intimidad[k].tipos.forEach(t => tipos[t] = (tipos[t] || 0) + 1));
+  const maxMes = Math.max(1, ...porMes);
+  box.innerHTML = `<h2>Intimidad</h2>
+    <div class="grid2">
+      <div class="stat"><p>Este mes</p><p>${porMes[m]} ${porMes[m] === 1 ? 'vez' : 'veces'} · ${mesK.length} ${mesK.length === 1 ? 'día' : 'días'}</p></div>
+      <div class="stat"><p>En ${y}</p><p>${porMes.reduce((a,b)=>a+b,0)} veces</p></div>
+    </div>
+    <h3>Tipos este mes</h3><p class="log" style="margin-top:0">${Object.entries(tipos).sort((a,b)=>b[1]-a[1]).map(([t,n]) => `${t}: ${n}`).join(' · ') || 'Sin datos todavía'}</p>
+    <h3>Mes a mes</h3>
+    <div style="display:flex;align-items:flex-end;gap:5px;height:80px">${porMes.map((v,i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end"><div style="width:100%;border-radius:6px;background:${i === m ? 'var(--active-strong)' : 'var(--active)'};height:${v / maxMes * 60 + 2}px"></div><span style="font-size:10px;color:var(--soft)">${'EFMAMJJASOND'[i]}</span></div>`).join('')}</div>`;
+}
+
+/* ---------- ajustes ---------- */
+function pintarAjustes() {
+  prepararTema();
+  $('cuentaCard').hidden = !(nube && yo);
+  if (nube && yo) { $('cuentaMail').textContent = yo.email; estadoSync(); }
+  pintarVinculo();
+  $('nomYo').value = db.nombres.yo; $('nomEl').value = db.nombres.el; $('nomElTit').textContent = db.nombres.el;
+  $('inicioTira').value = db.inicioTira; $('horaAviso').value = db.horaAviso;
+  $('durSangrado').value = db.durSangrado; $('avisoEl').value = db.avisoEl; $('pin').value = db.pin;
+  $('avisoFase').value = db.avisoFase ?? 2; pintarPreview();
+  document.querySelectorAll('#modoSeg button').forEach(b => b.classList.toggle('sel', b.dataset.m === db.modo));
+  $('cfgPastilla').hidden = db.modo !== 'pastilla'; $('cfgNatural').hidden = db.modo !== 'natural';
+  $('compartir').innerHTML = '';
+  COMPARTIR.forEach(([key, txt]) => {
+    const row = document.createElement('label'); row.className = 'toggle'; row.style.margin = 0;
+    row.innerHTML = `<span style="color:var(--ink)">${txt}</span><input type="checkbox">`;
+    const cb = row.querySelector('input'); cb.checked = !!db.compartir[key];
+    cb.onchange = () => { db.compartir[key] = cb.checked; guardar(); };
+    $('compartir').appendChild(row);
+  });
+  pintarEditor();
+}
+$('nomYo').oninput = e => { db.nombres.yo = e.target.value; guardar(); };
+$('nomEl').oninput = e => { db.nombres.el = e.target.value; $('nomElTit').textContent = e.target.value; guardar(); };
+$('inicioTira').onchange = e => { if (e.target.value) { db.inicioTira = e.target.value; guardar(); toast('Tira actualizada'); } };
+$('horaAviso').onchange = e => { db.horaAviso = e.target.value; guardar(); };
+$('durSangrado').onchange = e => { db.durSangrado = Math.min(10, Math.max(2, Number(e.target.value) || 5)); guardar(); };
+$('avisoEl').onchange = e => { db.avisoEl = e.target.value; guardar(); };
+$('avisoFase').onchange = e => { db.avisoFase = Number(e.target.value); guardar(); pintarPreview(); };
+function pintarPreview() {
+  const out = $('previewEl'), n = Number(db.avisoFase ?? 2);
+  if (!n) { out.textContent = 'No le llegan avisos de fase.'; return; }
+  const h = hoy(), actual = faseClave(info(h).fase);
+  for (let i = 1; i <= 45; i++) {
+    const f = faseClave(info(sumar(h, i)).fase);
+    if (f && f !== actual) {
+      const cuando = n === 1 ? 'Mañana' : `En ${n} días`;
+      out.textContent = `${fmtCorto(sumar(h, i - n))}: «${cuando} ${db.nombres.yo || 'ella'} empieza ${FASE_INFO[f].aviso}. ${FASE_INFO[f].el}»`;
+      return;
+    }
+  }
+  out.textContent = 'Cuando haya datos de tu ciclo, acá vas a ver el próximo aviso.';
+}
+$('pin').onchange = e => {
+  const v = e.target.value.trim();
+  if (v && !/^\d{4}$/.test(v)) { toast('El PIN tiene que ser de 4 números'); e.target.value = db.pin; return; }
+  db.pin = v; intimAbierta = false; guardar(); toast(v ? 'PIN guardado' : 'PIN quitado');
+};
+document.querySelectorAll('#modoSeg button').forEach(b => b.onclick = () => {
+  if (b.dataset.m === db.modo) return;
+  db.modo = b.dataset.m; guardar(); pintarAjustes();
+  toast(db.modo === 'pastilla' ? 'Modo con pastilla' : 'Modo sin pastilla');
+});
+
+function pintarEditor() {
+  const ed = $('moodEditor'); ed.innerHTML = '';
+  db.moods.forEach((m, i) => {
+    const row = document.createElement('div'); row.className = 'moodedit';
+    row.innerHTML = `<input type="color" aria-label="Color"><input type="text" aria-label="Nombre"><select aria-label="Valor">${[1,2,3,4,5].map(v=>`<option>${v}</option>`).join('')}</select><button class="x" aria-label="Borrar">×</button>`;
+    const [col, txt, s, del] = row.children;
+    col.value = m.color; txt.value = m.nombre; s.value = m.valor;
+    col.oninput = () => { m.color = col.value; guardar(); };
+    txt.oninput = () => { m.nombre = txt.value; guardar(); };
+    s.onchange = () => { m.valor = Number(s.value); guardar(); };
+    del.onclick = async () => { if (await confirmar(`¿Sacar "${m.nombre}" de tu lista?`, 'Sí, sacar')) { db.moods.splice(i,1); guardar(); pintarEditor(); } };
+    ed.appendChild(row);
+  });
+}
+$('addMood').onclick = () => { db.moods.push({ id:'m'+Date.now(), nombre:'Nuevo', color:'#E4DDF7', valor:3 }); guardar(); pintarEditor(); };
+
+$('exportar').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type:'application/json' }));
+  a.download = `orbita-copia-${iso(hoy())}.json`; a.click();
+};
+$('importar').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const datos = JSON.parse(await f.text());
+    if (!datos.moods || !datos.tomadas) throw 0;
+    if (!await confirmar('Esto reemplaza lo que tenés ahora por lo del archivo. ¿Seguimos?')) { e.target.value = ''; return; }
+    db = Object.assign(structuredClone(DEFAULT), datos); guardar(); pintarAjustes(); toast('Copia recuperada');
+  } catch { toast('Ese archivo no es una copia de Órbita'); }
+  e.target.value = '';
+};
+
+/* ---------- nube ---------- */
+const CFG = window.ORBITA_CONFIG || {};
+const nube = (CFG.supabaseUrl && CFG.supabaseKey && window.supabase) ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+let yo = null, rol = 'local', parejaId = null, duenaId = null, syncTimer = null, ultimaSync = null;
+const PEND = () => CLAVE + ':pendiente';
+
+function programarSync() {
+  if (!nube || rol !== 'duena') return;
+  localStorage.setItem(PEND(), '1'); estadoSync();
+  clearTimeout(syncTimer); syncTimer = setTimeout(subir, 1200);
+}
+function armarCompartido() {
+  const sh = db.compartir, c = { nombres: db.nombres, compartir: sh, horaAviso: db.horaAviso, avisoEl: db.avisoEl, avisoFase: db.avisoFase };
+  if (sh.fase || sh.pastillas) Object.assign(c, { modo: db.modo, inicioTira: db.inicioTira, periodos: db.periodos, durSangrado: db.durSangrado });
+  if (sh.pastillas) c.tomadas = db.tomadas;
+  if (sh.animo) Object.assign(c, { moods: db.moods, registrosAnimo: db.registrosAnimo });
+  if (sh.sintomas) c.cuerpo = db.cuerpo;
+  if (sh.movimiento) c.movimiento = db.movimiento;
+  if (sh.diario) c.diario = db.diario;
+  if (sh.intimidad) c.intimidad = db.intimidad;
+  return c;
+}
+async function subir() {
+  if (!nube || rol !== 'duena' || !navigator.onLine) { estadoSync(); return; }
+  const ahora = new Date().toISOString();
+  const [r1, r2] = await Promise.all([
+    nube.from('datos').upsert({ user_id: yo.id, contenido: db, actualizado: ahora }),
+    nube.from('compartido').upsert({ user_id: yo.id, contenido: armarCompartido(), actualizado: ahora })
+  ]);
+  if (r1.error || r2.error) { console.warn(r1.error || r2.error); estadoSync('error'); return; }
+  localStorage.removeItem(PEND()); ultimaSync = new Date(); estadoSync();
+}
+async function bajar() {
+  const { data, error } = await nube.from('datos').select('contenido').eq('user_id', yo.id).maybeSingle();
+  if (error) { estadoSync('error'); return false; }
+  const pendiente = localStorage.getItem(PEND());
+  if (data && !pendiente && (data.contenido._ts || 0) > (db._ts || 0)) {
+    db = normalizar(data.contenido); localStorage.setItem(CLAVE, JSON.stringify(db)); ultimaSync = new Date(); estadoSync();
+    return true;
+  }
+  if (!data || pendiente || (db._ts || 0) > (data.contenido._ts || 0)) await subir();
+  else { ultimaSync = new Date(); estadoSync(); }
+  return false;
+}
+function estadoSync(err) {
+  const el = $('syncTxt'); if (!el) return;
+  if (err === 'error') { el.innerHTML = '<span class="mal">No se pudo guardar en la nube. Se reintenta solo.</span>'; return; }
+  if (localStorage.getItem(PEND())) { el.textContent = navigator.onLine ? 'Guardando en la nube…' : 'Sin internet: se guarda en el celu y se sube cuando vuelva la conexión.'; return; }
+  el.innerHTML = ultimaSync ? `<span class="ok">✓ Todo guardado en la nube</span> · ${hora()}` : '';
+}
+window.addEventListener('online', () => { if (localStorage.getItem(PEND())) subir(); });
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !nube || !yo) return;
+  if (rol === 'duena') { if (await bajar()) repintar(); pintarNotas(); }
+  if (rol === 'pareja') cargarPareja();
+});
+setInterval(() => { if (document.visibilityState === 'visible' && rol === 'pareja') cargarPareja(); }, 60000);
+
+function errorES(e) {
+  const m = (e && e.message) || String(e);
+  if (/Invalid login/i.test(m)) return 'Mail o contraseña incorrectos.';
+  if (/already registered|already exists/i.test(m)) return 'Ese mail ya tiene una cuenta. Probá con "Entrar".';
+  if (/at least 6|Password should/i.test(m)) return 'La contraseña tiene que tener al menos 6 caracteres.';
+  if (/valid email|invalid format|Unable to validate email/i.test(m)) return 'Revisá que el mail esté bien escrito.';
+  if (/rate limit/i.test(m)) return 'Demasiados intentos. Esperá un ratito y probá de nuevo.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'No hay conexión a internet.';
+  return m;
+}
+
+/* entrar */
+let modoLogin = 'entrar';
+document.querySelectorAll('#loginSeg button').forEach(b => b.onclick = () => {
+  modoLogin = b.dataset.m;
+  document.querySelectorAll('#loginSeg button').forEach(x => x.classList.toggle('sel', x === b));
+  $('loginNombreBox').hidden = modoLogin !== 'crear';
+  $('loginBtn').textContent = modoLogin === 'crear' ? 'Crear cuenta' : 'Entrar';
+  $('loginPass').autocomplete = modoLogin === 'crear' ? 'new-password' : 'current-password';
+  $('loginError').textContent = '';
+});
+$('loginBtn').onclick = async () => {
+  const mail = $('loginMail').value.trim(), pass = $('loginPass').value, nombre = $('loginNombre').value.trim();
+  $('loginError').textContent = '';
+  if (!mail || !pass) return $('loginError').textContent = 'Completá el mail y la contraseña.';
+  if (modoLogin === 'crear' && !nombre) return $('loginError').textContent = 'Contanos tu nombre.';
+  $('loginBtn').disabled = true;
+  const r = modoLogin === 'crear'
+    ? await nube.auth.signUp({ email: mail, password: pass, options: { data: { nombre } } })
+    : await nube.auth.signInWithPassword({ email: mail, password: pass });
+  $('loginBtn').disabled = false;
+  if (r.error) return $('loginError').textContent = errorES(r.error);
+  if (!r.data.session) return $('loginError').textContent = 'Revisá tu mail para confirmar la cuenta y después entrá.';
+  $('loginPass').value = '';
+  await arrancarSesion(r.data.session.user);
+};
+async function salir() {
+  if (!await confirmar('¿Cerrar sesión en este celu?', 'Cerrar sesión')) return;
+  if (rol === 'duena' && localStorage.getItem(PEND())) await subir();
+  await nube.auth.signOut();
+  localStorage.removeItem('orbita:ultimo');
+  yo = null; rol = 'local'; location.reload();
+}
+$('salir').onclick = salir;
+$('bienSalir').onclick = salir;
+
+/* bienvenida */
+$('bienMia').onclick = async () => {
+  CLAVE = 'orbita:' + yo.id;
+  if (!localStorage.getItem(CLAVE) && localStorage.getItem('orbita')) localStorage.setItem(CLAVE, localStorage.getItem('orbita'));
+  cargarLocal(); rol = 'duena';
+  if (!db.nombres.yo) db.nombres.yo = yo.user_metadata?.nombre || '';
+  guardar(); await subir(); entrarComoDuena();
+};
+$('bienConectar').onclick = async () => {
+  const c = $('bienCodigo').value.trim().toUpperCase();
+  $('bienError').textContent = '';
+  if (c.length !== 6) return $('bienError').textContent = 'El código tiene 6 letras y números.';
+  const { error } = await nube.rpc('aceptar_invitacion', { c });
+  if (error) return $('bienError').textContent = /inválido|vencido/i.test(error.message) ? 'Ese código no existe o ya venció. Pedile uno nuevo.' : errorES(error);
+  toast('¡Conectados!');
+  await arrancarSesion(yo);
+};
+
+async function arrancarSesion(user) {
+  yo = user; localStorage.setItem('orbita:ultimo', user.id);
+  const { data: vins, error } = await nube.from('vinculos').select('*');
+  if (error) { toast('No se pudo conectar. Revisá internet.'); if (!modoOffline()) pantalla('login'); return; }
+  const comoPareja = vins.find(v => v.pareja === yo.id), comoDuena = vins.find(v => v.duena === yo.id);
+  if (comoPareja) { rol = 'pareja'; duenaId = comoPareja.duena; localStorage.setItem('orbita:rol', 'pareja'); return entrarComoPareja(); }
+  CLAVE = 'orbita:' + yo.id;
+  parejaId = comoDuena ? comoDuena.pareja : null;
+  const { data: fila } = await nube.from('datos').select('user_id').eq('user_id', yo.id).maybeSingle();
+  if (!fila && !localStorage.getItem(CLAVE)) { pantalla('bienvenida'); return; }
+  rol = 'duena'; localStorage.setItem('orbita:rol', 'duena'); cargarLocal();
+  await bajar(); entrarComoDuena();
+}
+function modoOffline() {
+  const ultimo = localStorage.getItem('orbita:ultimo');
+  if (ultimo && localStorage.getItem('orbita:rol') === 'duena') { CLAVE = 'orbita:' + ultimo; cargarLocal(); rol = 'duena'; entrarComoDuena(); return true; }
+  return false;
+}
+function entrarComoDuena() {
+  document.body.classList.remove('sin-nav');
+  sel = hoy(); ir('inicio'); pintarNotas();
+}
+
+/* vínculo (lado de ella) */
+async function pintarVinculo() {
+  const box = $('vinculoBox'); if (!box) return;
+  if (!nube || rol !== 'duena') { box.innerHTML = '<p class="note" style="margin-top:0">Se activa cuando la app esté publicada.</p>'; return; }
+  if (parejaId) {
+    box.innerHTML = `<p style="font-size:15px"><span class="ok">✓</span> Conectada con ${esc(db.nombres.el || 'tu pareja')}</p><button class="btn ghost small" id="desvincular" style="margin-top:8px">Desconectar</button>`;
+    $('desvincular').onclick = async () => {
+      if (!await confirmar(`¿Desconectar a ${db.nombres.el || 'tu pareja'}? Deja de ver lo que compartís.`, 'Desconectar')) return;
+      const { error } = await nube.from('vinculos').delete().eq('duena', yo.id);
+      if (error) return toast('No se pudo desconectar');
+      parejaId = null; pintarVinculo(); pintarNotas(); toast('Desconectado');
+    };
+    return;
+  }
+  box.innerHTML = `<p class="note" style="margin-top:0">Generá un código y pasáselo. Él lo pone cuando cree su cuenta en Órbita.</p><div id="codigoBox"></div><button class="btn small" id="genCodigo" style="margin-top:10px">Generar código</button>`;
+  $('genCodigo').onclick = async () => {
+    const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const codigo = Array.from(crypto.getRandomValues(new Uint32Array(6)), n => letras[n % letras.length]).join('');
+    await nube.from('invitaciones').delete().eq('duena', yo.id);
+    const { error } = await nube.from('invitaciones').insert({ codigo, duena: yo.id });
+    if (error) return toast('No se pudo crear el código');
+    $('codigoBox').innerHTML = `<div class="codigo">${codigo}</div><p class="note" style="text-align:center;margin-top:0">Dura 2 días. Cuando lo use, tocá "Ya se conectó".</p>`;
+    $('genCodigo').textContent = 'Ya se conectó';
+    $('genCodigo').onclick = async () => {
+      const { data } = await nube.from('vinculos').select('pareja').eq('duena', yo.id).maybeSingle();
+      if (data) { parejaId = data.pareja; await subir(); pintarVinculo(); pintarNotas(); toast('¡Conectados!'); }
+      else toast('Todavía no lo usó');
+    };
+  };
+}
+
+/* notitas (las usan los dos) */
+const RAPIDAS_EL = ['Te quiero', '¿Necesitás mimos?', '¿Te llevo algo rico?', 'Pensando en vos'];
+const RAPIDAS_ELLA = ['Te quiero', 'Necesito mimos', 'Hoy estoy sensible', 'Gracias por acompañarme'];
+async function pintarNotas(cont = $('notasBox'), otro = rol === 'pareja' ? duenaId : parejaId, rapidas = rol === 'pareja' ? RAPIDAS_EL : RAPIDAS_ELLA) {
+  if (cont === $('notasBox')) $('cardNotas').hidden = !(nube && rol === 'duena' && parejaId);
+  if (!nube || !otro || !cont) return;
+  const { data } = await nube.from('notas').select('*').or(`de.eq.${yo.id},para.eq.${yo.id}`).order('creado', { ascending:false }).limit(8);
+  const lista = (data || []).reverse();
+  cont.innerHTML = `<div class="notas">${lista.length ? lista.map(n => `<div class="nota ${n.de === yo.id ? 'mia' : 'suya'}">${esc(n.texto)}<small>${new Date(n.creado).toLocaleString('es-AR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false })}</small></div>`).join('') : '<p class="log" style="margin-top:0">Todavía no hay notitas.</p>'}</div>
+    <div class="chips" style="margin-top:12px">${rapidas.map(r => `<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><input class="notaTxt" placeholder="Escribí algo lindo…" maxlength="500"><button class="btn small notaEnviar">Enviar</button></div>`;
+  const enviar = async texto => {
+    texto = texto.trim(); if (!texto) return;
+    const { error } = await nube.from('notas').insert({ de: yo.id, para: otro, texto });
+    if (error) return toast('No se pudo enviar');
+    toast('Notita enviada'); pintarNotas(cont, otro, rapidas);
+  };
+  cont.querySelectorAll('[data-r]').forEach(b => b.onclick = () => enviar(b.dataset.r));
+  cont.querySelector('.notaEnviar').onclick = () => enviar(cont.querySelector('.notaTxt').value);
+  const sinLeer = lista.filter(n => n.para === yo.id && !n.leida).map(n => n.id);
+  if (sinLeer.length) nube.from('notas').update({ leida: true }).in('id', sinLeer);
+}
+
+/* vista de él */
+let compartidoRaw = {};
+function entrarComoPareja() { document.body.classList.add('sin-nav'); pantalla('el'); cargarPareja(); }
+async function cargarPareja() {
+  const { data, error } = await nube.from('compartido').select('contenido').eq('user_id', duenaId).maybeSingle();
+  if (error && !data) { toast('No se pudo actualizar'); }
+  compartidoRaw = data?.contenido || {};
+  db = normalizar(compartidoRaw);
+  pintarEl();
+}
+function pintarEl() {
+  const c = compartidoRaw, sh = c.compartir || {}, ella = c.nombres?.yo || 'Ella', h = hoy(), k = iso(h);
+  const miNombre = yo.user_metadata?.nombre || '';
+  let html = `<div class="top"><span>${fmtLargo(h)}</span><span>Órbita</span></div>
+    <h1>${miNombre ? 'Hola, ' + esc(miNombre) : 'Hola'}</h1><p class="sub">Así está ${esc(ella)} hoy</p>`;
+  const verCiclo = sh.fase && (c.modo === 'pastilla' ? c.inicioTira : (c.periodos || []).length);
+  if (verCiclo) {
+    const inf = info(h), fi = FASE_INFO[faseClave(inf.fase)];
+    html += `<svg class="wheel" viewBox="0 0 240 240">${ruedaSVG(inf)}</svg><p class="sub" style="text-align:center;margin-top:6px">${esc(inf.texto)}</p>`;
+    if (fi) {
+      const prox = proximaFase(h);
+      html += `<div class="card"><div class="row" style="justify-content:flex-start"><span class="pt" style="background:${fi.c}"></span><h2 style="margin:0">${fi.nombre}</h2></div>
+        <h3>Cómo acompañarla</h3><p style="font-size:14px;line-height:1.6">${fi.el}</p>
+        ${prox ? `<p class="note">${prox.en === 1 ? 'Mañana' : `En ${prox.en} días`} empieza ${FASE_INFO[prox.fase].aviso}.</p>` : ''}</div>`;
+    }
+  }
+  if (sh.pastillas && c.modo === 'pastilla') {
+    const inf = info(h), t = db.tomadas[k];
+    html += `<div class="card"><div class="row"><h2 style="margin:0">Pastilla de hoy</h2><span class="${t ? 'ok' : 'mal'}" style="font-size:14px;font-weight:600">${t ? (t.includes(':') ? 'Tomada ' + t : 'Tomada') : 'Todavía no la marcó'}</span></div>
+      <div class="strip">${tiraHTML(h, inf)}</div>
+      ${t ? '' : `<p class="note">Si ya pasó su hora, podés mandarle un recordatorio por notita.</p>`}</div>`;
+  }
+  if (sh.animo) {
+    const regs = (db.registrosAnimo[k] || []).map(r => db.moods.find(m => m.id === r.id)).filter(Boolean);
+    html += `<div class="card"><h2>Su ánimo de hoy</h2>${regs.length ? `<div class="chips">${regs.map(m => `<span class="chip" style="background:${m.color};color:#2C2470">${esc(m.nombre)}</span>`).join('')}</div>` : '<p class="log" style="margin-top:0">Todavía no anotó cómo está.</p>'}</div>`;
+  }
+  if (sh.sintomas) {
+    const cu = db.cuerpo[k];
+    const items = cu ? [cu.sangrado && cu.sangrado !== 'Nada' ? 'Sangrado ' + cu.sangrado.toLowerCase() : '', ...(cu.sintomas || [])].filter(Boolean) : [];
+    html += `<div class="card"><h2>Cómo está su cuerpo</h2><p class="log" style="margin-top:0">${items.length ? items.map(esc).join(' · ') : 'Nada anotado hoy.'}</p></div>`;
+  }
+  if (sh.movimiento) {
+    const mv = db.movimiento[k] || [];
+    html += `<div class="card"><h2>Movimiento</h2><p class="log" style="margin-top:0">${mv.length ? mv.map(m => `${esc(m.tipo)}${m.min ? ' · ' + m.min + ' min' : ''} · Energía ${ENERGIA[m.energia].toLowerCase()}`).join('<br>') : 'Nada anotado hoy.'}</p></div>`;
+  }
+  if (sh.diario && db.diario[k]?.texto) {
+    html += `<div class="card"><h2>${esc(db.diario[k].pregunta)}</h2><p style="line-height:1.6;white-space:pre-wrap">${esc(db.diario[k].texto)}</p></div>`;
+  }
+  if (sh.intimidad) {
+    const y = h.getFullYear(), m = h.getMonth();
+    const veces = Object.keys(db.intimidad).filter(x => { const d = fromIso(x); return d.getFullYear() === y && d.getMonth() === m; }).reduce((s, x) => s + db.intimidad[x].veces, 0);
+    html += `<div class="card"><h2>Intimidad</h2><p style="font-size:15px">Este mes: ${veces} ${veces === 1 ? 'vez' : 'veces'}</p></div>`;
+  }
+  if (!sh.fase && !sh.pastillas && !sh.animo) html += `<div class="card"><p class="sub">${esc(ella)} todavía no compartió nada.</p></div>`;
+  html += `<div class="card"><h2>Notitas</h2><div id="notasEl"></div></div>
+    <div class="card"><h2>Apariencia</h2><div class="seg temaSeg"><button data-t="claro">Claro</button><button data-t="oscuro">Oscuro</button><button data-t="auto">Automático</button></div></div>
+    <div class="card"><h2>Tu cuenta</h2><p style="font-size:15px">${esc(yo.email)}</p>
+    <div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn ghost small" id="elSalir">Cerrar sesión</button><button class="btn ghost small" id="elDesvincular">Desconectarme</button></div></div>`;
+  $('elBody').innerHTML = html;
+  pintarNotas($('notasEl'), duenaId, RAPIDAS_EL);
+  prepararTema();
+  $('elSalir').onclick = salir;
+  $('elDesvincular').onclick = async () => {
+    if (!await confirmar(`¿Desconectarte de ${ella}? Vas a dejar de ver lo que comparte.`, 'Desconectarme')) return;
+    await nube.from('vinculos').delete().eq('pareja', yo.id);
+    location.reload();
+  };
+}
+
+/* ---------- navegación ---------- */
+const PANTALLAS = { inicio:pintarDia, calendario:pintarCalendario, diario:pintarDiario, stats:pintarStats, ajustes:pintarAjustes };
+function pantalla(id) {
+  document.body.classList.add('sin-nav');
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + id));
+  window.scrollTo(0,0);
+}
+function repintar() { const on = document.querySelector('nav button.on'); if (on && !document.body.classList.contains('sin-nav')) PANTALLAS[on.dataset.s](); }
+function ir(s) {
+  document.body.classList.remove('sin-nav');
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.s === s));
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
+  PANTALLAS[s](); window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => ir(b.dataset.s));
+
+async function iniciar() {
+  if (!nube) {
+    if (!modoOffline()) { rol = 'local'; ir('inicio'); }
+    return;
+  }
+  const { data } = await nube.auth.getSession();
+  if (data.session) await arrancarSesion(data.session.user);
+  else if (!navigator.onLine && modoOffline()) return;
+  else pantalla('login');
+}
+iniciar();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
