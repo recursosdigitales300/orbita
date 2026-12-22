@@ -118,6 +118,8 @@ label{font-size:13px;color:var(--soft);display:block;margin:12px 0 5px}
 .day.tk::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
 .day.now{outline:2px solid var(--ink)}
 .day.san{box-shadow:inset 0 0 0 2px #D4537E}
+.day.prob{border:2px dashed #D4537E;opacity:.85}
+.legend .sa::before{background:none;box-shadow:inset 0 0 0 1.5px #D4537E}.legend .pr::before{background:none;border:1.5px dashed #D4537E;box-sizing:border-box}
 
 .bars .b{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:8px;font-size:13px;margin:7px 0}
 .bars .t{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -286,6 +288,12 @@ nav button.on{color:var(--marca)}
     </div>
   </div>
 
+  <div class="card" id="cardPeriodo">
+    <div class="row"><h2 style="margin:0">Período</h2><span class="sub" id="periodoDia"></span></div>
+    <p id="periodoTxt" style="font-size:15px;line-height:1.5;margin-top:4px"></p>
+    <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn small" id="periodoBtn"></button><button class="btn ghost small" id="periodoDes">Deshacer</button></div>
+  </div>
+
   <div class="card" id="cardTareas">
     <div class="row"><h2 style="margin:0">Pendientes</h2><span class="sub" id="tarCuenta"></span></div>
     <div id="tarLista" style="margin-top:6px"></div>
@@ -321,9 +329,6 @@ nav button.on{color:var(--marca)}
     <h3>Síntomas</h3>
     <div class="chips" id="sintomas"></div>
     <p class="note">Si marcaste algo por error, tocalo de nuevo y se desmarca.</p>
-    <h3>Período</h3>
-    <p class="sub" id="periodoTxt"></p>
-    <button class="btn ghost small" id="periodoBtn" style="margin-top:8px"></button>
   </div>
 
   <div class="card">
@@ -366,7 +371,7 @@ nav button.on{color:var(--marca)}
   </div>
   <div class="card"><div class="cal" id="cal"></div>
     <div class="legend" id="calLegend"></div>
-    <p class="note">Tocá un día para ver, completar o borrar lo que anotaste. El puntito es una pastilla marcada y el borde rosa, un día con sangrado.</p>
+    <p class="note">Tocá un día para ver, completar o borrar lo que anotaste. El puntito es una pastilla marcada y el borde rosa, un día con sangrado. El borde punteado es una estimación según lo que anotaste: cuanto más lejos el mes, menos exacta.</p>
   </div>
   <div class="card">
     <h2>Próximas fechas</h2>
@@ -379,7 +384,7 @@ nav button.on{color:var(--marca)}
       <div style="flex:1"><label for="perDesde">Desde</label><input type="date" id="perDesde"></div>
       <div style="flex:1"><label for="perHasta">Hasta</label><input type="date" id="perHasta"></div>
     </div>
-    <p class="note">Si todavía no terminó, dejá "Hasta" vacío y marcalo después desde el día.</p>
+    <p class="note">Si todavía no terminó, dejá "Hasta" vacío y marcá el final desde Día, en Período.</p>
     <button class="btn small" id="perAdd" style="margin-top:10px">Agregar período</button>
     <div id="perLista" style="margin-top:10px"></div>
   </div>
@@ -527,7 +532,7 @@ const SINTOMAS = ['Cólicos', 'Hinchazón', 'Dolor de cabeza', 'Granitos', 'Pech
 const MOV_TIPOS = ['Gimnasio', 'Caminata', 'Correr', 'Yoga', 'Baile', 'Bici', 'Pilates', 'Otro'];
 const ENERGIA = ['', 'Agotada', 'Baja', 'Normal', 'Buena', 'A full'];
 const INTIM_TIPOS = ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'];
-const COMPARTIR = [['fase','Tu ciclo y tu fase'], ['pastillas','Qué días tomaste la pastilla'], ['animo','Tu ánimo del día'], ['sintomas','Tus síntomas'], ['movimiento','Tu movimiento y energía'], ['diario','Tus respuestas del diario'], ['intimidad','Intimidad']];
+const COMPARTIR = [['fase','Tu ciclo, tu fase y si tenés atraso'], ['pastillas','Qué días tomaste la pastilla'], ['animo','Tu ánimo del día'], ['sintomas','Tus síntomas'], ['movimiento','Tu movimiento y energía'], ['diario','Tus respuestas del diario'], ['intimidad','Intimidad']];
 
 const DEFAULT = {
   nombres: { yo: '', el: 'Él' },
@@ -727,7 +732,7 @@ function info(fecha) {
                      : `Día ${dia} · Pastillas activas · Placebo ${enDias(22 - dia)}`
     };
   }
-  const p = inicios().filter(x => fromIso(x) <= fecha);
+  const p = db.periodos.map(x => x.inicio).filter(x => fromIso(x) <= fecha).sort();
   const { largo } = statsCiclo();
   const P = durPeriodo();
   const ov = largo - 14;
@@ -745,7 +750,38 @@ function info(fecha) {
   const falta = largo - dia + 1;
   return { dia, largo, segs, fase, color: s ? s.c : '#9FE1CB',
     texto: falta > 0 ? `Día ${dia} · Fase ${fase.toLowerCase()} · Período ${enDias(falta)} (aprox.)`
-                     : `Día ${dia} · Tu período se está atrasando ${-falta + 1} días` };
+                     : falta === 0 ? `Día ${dia} · Tu período llegaría hoy (aprox.)` : `Día ${dia} · ${-falta} ${falta === -1 ? 'día' : 'días'} de atraso` };
+}
+/* Próximos sangrados según lo anotado. Sin pastilla: el ciclo promedio desde el último período.
+   Con pastilla: el día de la caja en que te suele venir. */
+function prediccion(hasta = sumar(hoy(), 400)) {
+  const h = hoy(), et = etapaDe(h), futuros = [], per = db.periodos.filter(x => fromIso(x.inicio) <= h).sort((a,b) => a.inicio < b.inicio ? -1 : 1);
+  const durs = per.filter(x => x.fin && conPastilla(fromIso(x.inicio)) === !!et).map(x => dias(fromIso(x.inicio), fromIso(x.fin)) + 1).filter(d => d >= 1 && d <= 12).slice(-6);
+  const P = durs.length ? Math.round(durs.reduce((a,b) => a+b, 0) / durs.length) : durPeriodo();
+  const poner = d => futuros.push({ inicio:d, fin: sumar(d, P - 1) });
+  let atraso = 0, esperado = null;
+  if (et) {
+    // día de la caja: 15 a 28 es esta caja; del 1 al 14, ya entró en la siguiente
+    const ds = per.filter(x => etapaDe(fromIso(x.inicio)) === et).slice(-6).map(x => { const d = info(fromIso(x.inicio)).dia; return d < 15 ? d + 28 : d; }).sort((a,b) => a-b);
+    const med = ds.length ? ds[Math.floor((ds.length - 1) / 2)] : 24, off = med >= 20 && med <= 33 ? med : 24;
+    const caja = sumar(h, 1 - info(h).dia);
+    for (let i = -1; i < 30; i++) {
+      const placebo = sumar(caja, i * 28 + 21), exp = sumar(caja, i * 28 + off - 1);
+      if (exp > hasta) break;
+      if (etapaDe(placebo) !== et) continue;
+      const a = iso(sumar(placebo, -7)), b = iso(sumar(placebo, 20));
+      if (per.some(x => x.inicio >= a && x.inicio <= b) || db.sinSangrado.some(x => x >= a && x <= b)) continue;
+      if (exp >= h) poner(exp);
+      else if (dias(exp, h) <= 14) { atraso = dias(exp, h); esperado = exp; poner(h); }
+    }
+  } else if (per.length) {
+    const { largo } = statsCiclo(), exp = sumar(fromIso(per.at(-1).inicio), largo), d = dias(exp, h);
+    if (d <= 60) {
+      if (d > 0) { atraso = d; esperado = exp; }
+      for (let f = d > 0 ? h : exp; f <= hasta; f = sumar(f, largo)) if (!conPastilla(f)) poner(f);
+    }
+  }
+  return { futuros, atraso, esperado };
 }
 const FASES_P = ['Semana 1','Semana 2','Semana 3','Placebo'], FASES_N = ['Menstrual','Folicular','Ovulatoria','Lútea'];
 const FASES = () => db.modo === 'pastilla' ? FASES_P : FASES_N;
@@ -816,7 +852,7 @@ function pintarDia() {
     $('placeboHoy').textContent = esHoy() ? 'Empecé la caja hoy' : 'Empecé la caja este día';
   }
 
-  pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
+  pintarPeriodo(); pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
   $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
   $('respuesta').value = db.diario[k]?.texto || '';
   $('lindo').value = db.diario[k]?.lindo || '';
@@ -875,26 +911,37 @@ function chipsSeleccion(cont, opciones, actual, multi, alCambiar) {
     cont.appendChild(b);
   });
 }
+function pintarPeriodo() {
+  const k = K(), este = esHoy() ? 'hoy' : 'este día', btn = $('periodoBtn'), des = $('periodoDes');
+  const u = [...db.periodos].filter(x => x.inicio <= k).sort((a,b) => a.inicio < b.inicio ? 1 : -1)[0];
+  const ultimo = u && !db.periodos.some(x => x.inicio > u.inicio);
+  const poner = (txt, dia, boton, fn, deshacer) => {
+    $('periodoTxt').textContent = txt; $('periodoDia').textContent = dia;
+    btn.hidden = !boton; btn.textContent = boton || ''; btn.onclick = fn;
+    des.hidden = !deshacer; des.onclick = deshacer;
+    btn.parentElement.hidden = !boton && !deshacer;
+  };
+  const listo = t => { guardar(); pintarPeriodo(); toast(t); };
+  const n = u ? dias(fromIso(u.inicio), sel) + 1 : 0, dia = `Día ${n}`;
+  const cerrar = t => () => { u.fin = k; listo(t); };
+  if (u?.fin && k <= u.fin) {
+    poner(`Del ${fmtCorto(fromIso(u.inicio)).toLowerCase()} al ${fmtCorto(fromIso(u.fin)).toLowerCase()}, ${n === 1 && u.fin === k ? '1 día' : dias(fromIso(u.inicio), fromIso(u.fin)) + 1 + ' días'}. Quedó guardado en tus períodos.`, dia,
+      k < u.fin ? `Se me fue ${este}` : '', cerrar('Fin actualizado'), k === u.fin && ultimo ? () => { u.fin = null; listo('Sigue en curso'); } : null);
+  } else if (u && !u.fin && n <= 15) {
+    if (n === 1) poner(`Empezó ${este}. El último día que tengas sangrado, volvé acá y marcá que se te fue.`, dia, '', null, () => { db.periodos = db.periodos.filter(x => x !== u); listo('Inicio borrado'); });
+    else poner(`Empezó el ${fmtCorto(fromIso(u.inicio)).toLowerCase()}. ¿${esHoy() ? 'Hoy' : 'Este día'} fue el último con sangrado?`, dia, `Se me fue ${este}`, cerrar('Período guardado'), null);
+  } else if (u?.fin && ultimo && dias(fromIso(u.fin), sel) <= 3) {
+    poner(`Terminó el ${fmtCorto(fromIso(u.fin)).toLowerCase()}. Si todavía seguís con sangrado, alargalo.`, '', `Siguió hasta ${este}`, cerrar('Fin actualizado'), null);
+  } else {
+    const pr = prediccion(), sig = pr.futuros[0];
+    const txt = !esHoy() ? '¿Te vino este día? Marcalo y queda guardado en tus períodos.'
+      : pr.atraso ? `Lo esperabas para el ${fmtCorto(pr.esperado).toLowerCase()}: ${pr.atraso} ${pr.atraso === 1 ? 'día' : 'días'} de atraso.`
+      : sig ? `Próximo sangrado probable: ${fmtCorto(sig.inicio).toLowerCase()} (${enDias(dias(hoy(), sig.inicio))}).` : 'Marcá cuándo te viene y cuándo se te va, y la app calcula los próximos.';
+    poner(txt, '', esHoy() ? 'Me vino hoy' : 'Me vino este día', () => { db.periodos.push({ inicio:k, fin:null }); listo('Inicio anotado'); }, null);
+  }
+}
 function pintarCuerpo() {
   const k = K(), c = db.cuerpo[k] || { sangrado:'Nada', sintomas:[] };
-  const ultimo = [...db.periodos].filter(x => fromIso(x.inicio) <= sel).sort((a,b) => a.inicio < b.inicio ? 1 : -1)[0];
-  const abierto = ultimo && !ultimo.fin ? ultimo : null;
-  const dentro = db.periodos.find(x => x.fin && sel >= fromIso(x.inicio) && sel <= fromIso(x.fin));
-  const btn = $('periodoBtn');
-  if (dentro) {
-    $('periodoTxt').textContent = `Período del ${fmtCorto(fromIso(dentro.inicio))} al ${fmtCorto(fromIso(dentro.fin))}.`;
-    btn.textContent = 'Terminó este día';
-    btn.onclick = () => { dentro.fin = k; guardar(); pintarCuerpo(); toast('Fin del período actualizado'); };
-    btn.hidden = k === dentro.fin;
-  } else if (abierto && dias(fromIso(abierto.inicio), sel) < 15) {
-    $('periodoTxt').textContent = `Tu período empezó el ${fmtCorto(fromIso(abierto.inicio))}. ¿Ya terminó?`;
-    btn.textContent = esHoy() ? 'Terminó hoy' : 'Terminó este día'; btn.hidden = false;
-    btn.onclick = () => { abierto.fin = k; guardar(); pintarCuerpo(); toast('Período cerrado'); };
-  } else {
-    $('periodoTxt').textContent = 'Marcá el primer día y después el último: así la app aprende cuánto te dura.';
-    btn.textContent = esHoy() ? 'Me vino hoy' : 'Empezó este día'; btn.hidden = false;
-    btn.onclick = () => { db.periodos = db.periodos.filter(x => x.inicio !== k); db.periodos.push({ inicio:k, fin:null }); guardar(); pintarCuerpo(); toast('Inicio del período anotado'); };
-  }
   chipsSeleccion($('sangrado'), SANGRADO, c.sangrado, false, op => { db.cuerpo[k] = { ...c, sangrado:op }; guardar(); pintarCuerpo(); });
   chipsSeleccion($('sintomas'), SINTOMAS, c.sintomas, true, (op, on) => {
     db.cuerpo[k] = { ...c, sintomas: on ? c.sintomas.filter(x=>x!==op) : [...c.sintomas, op] }; guardar(); pintarCuerpo();
@@ -1072,16 +1119,18 @@ function pintarCalendario() {
   const offset = (mesVista.getDay() + 6) % 7;
   for (let i = 0; i < offset; i++) cal.appendChild(document.createElement('div'));
   const total = new Date(mesVista.getFullYear(), mesVista.getMonth()+1, 0).getDate();
+  const probables = prediccion(new Date(mesVista.getFullYear(), mesVista.getMonth() + 1, 0)).futuros;
   for (let d = 1; d <= total; d++) {
     const f = new Date(mesVista.getFullYear(), mesVista.getMonth(), d), k = iso(f), inf = info(f);
     const b = document.createElement('button');
     const san = (db.cuerpo[k] && db.cuerpo[k].sangrado !== 'Nada') || !!periodoDe(f);
-    b.className = ['day', db.tomadas[k] ? 'tk' : '', k === iso(hoy()) ? 'now' : '', f > hoy() ? 'fut' : '', san ? 'san' : ''].join(' ');
+    const prob = !san && f >= hoy() && probables.some(x => f >= x.inicio && f <= x.fin);
+    b.className = ['day', db.tomadas[k] ? 'tk' : '', k === iso(hoy()) ? 'now' : '', f > hoy() ? 'fut' : '', san ? 'san' : '', prob ? 'prob' : ''].join(' ');
     b.style.background = inf.color; b.textContent = d;
-    b.onclick = () => { if (f > hoy()) return toast('Ese día todavía no llegó'); sel = f; ir('inicio'); };
+    b.onclick = () => { if (f > hoy()) return toast(prob ? 'Sangrado probable, según lo que anotaste' : 'Ese día todavía no llegó'); sel = f; ir('inicio'); };
     cal.appendChild(b);
   }
-  $('calLegend').innerHTML = info(new Date(mesVista.getFullYear(), mesVista.getMonth(), 15)).segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('');
+  $('calLegend').innerHTML = info(new Date(mesVista.getFullYear(), mesVista.getMonth(), 15)).segs.map(s => `<span style="--c:${s.c}">${s.n}</span>`).join('') + '<span class="sa">Sangrado</span><span class="pr">Sangrado probable</span>';
   pintarPrediccion(); pintarPeriodos();
 }
 $('mesTitulo').onclick = async () => { const d = await elegirMes(mesVista, { min: 1990, max: hoy().getFullYear() + 2 }); if (d) { mesVista = d; pintarCalendario(); } };
@@ -1094,19 +1143,17 @@ function pintarPrediccion() {
     const inf = info(h);
     const placebo = inf.dia >= 22 ? sumar(h, 28 - inf.dia + 22) : sumar(h, 22 - inf.dia);
     const tira = sumar(h, 29 - inf.dia);
+    const pr = prediccion(), sig = pr.futuros[0];
+    if (sig) out.push(['Próximo sangrado probable', `${fmtCorto(sig.inicio)} al ${fmtCorto(sig.fin)}${pr.atraso ? ` · ${pr.atraso} ${pr.atraso === 1 ? 'día' : 'días'} de atraso` : ''}`]);
     out.push(['Próxima semana de placebo', `${fmtCorto(placebo)} (${enDias(dias(h, placebo))})`]);
     out.push(['Próxima tira nueva', `${fmtCorto(tira)} (${enDias(dias(h, tira))})`]);
     out.push(['Para tener en cuenta', 'Con la pastilla, el sangrado del placebo no es un período natural. Cuando la dejes, pasá a "Sin pastilla" en Ajustes y la app va a predecir con tus propios ciclos.']);
   } else {
-    const p = inicios(), st = statsCiclo();
-    if (!p.length) out.push(['Todavía no hay datos', 'Cargá abajo el primer día de tus últimos períodos.']);
+    const pr = prediccion(), st = statsCiclo();
+    if (!db.periodos.length) out.push(['Todavía no hay datos', 'Cargá abajo el primer día de tus últimos períodos.']);
     else {
-      let base = fromIso(p[p.length-1]);
-      for (let i = 0; i < 3; i++) {
-        base = sumar(base, st.largo);
-        if (base < h) { i--; continue; }
-        out.push([i === 0 ? 'Próximo período' : `Período ${i + 1}`, `${fmtCorto(base)} · ±${st.margen} días`]);
-      }
+      if (pr.atraso) out.push(['Atraso', `${pr.atraso} ${pr.atraso === 1 ? 'día' : 'días'}: lo esperabas para el ${fmtCorto(pr.esperado).toLowerCase()}`]);
+      pr.futuros.slice(pr.atraso ? 1 : 0, 3).forEach((x, i) => out.push([i === 0 && !pr.atraso ? 'Próximo período' : 'Período siguiente', `${fmtCorto(x.inicio)} · ±${st.margen} días`]));
       out.push(['Tu ciclo promedio', st.ciclos ? `${st.largo} días (con ${st.ciclos} ${st.ciclos === 1 ? 'ciclo' : 'ciclos'})` : '28 días (todavía es un estimado: cargá al menos 2 períodos)']);
       if (st.ciclos < 3) out.push(['Para tener en cuenta', 'Los primeros ciclos después de dejar la pastilla pueden variar. La predicción mejora con cada período que anotes.']);
     }
@@ -1644,7 +1691,7 @@ function programarSync() {
 }
 function armarCompartido() {
   const sh = db.compartir, c = { nombres: db.nombres, compartir: sh, horaAviso: db.horaAviso, avisoEl: db.avisoEl, avisoFase: db.avisoFase };
-  if (sh.fase || sh.pastillas) Object.assign(c, { modo: db.modo, etapas: db.etapas, inicioTira: db.inicioTira, periodos: db.periodos, durSangrado: db.durSangrado });
+  if (sh.fase || sh.pastillas) Object.assign(c, { modo: db.modo, etapas: db.etapas, inicioTira: db.inicioTira, periodos: db.periodos, durSangrado: db.durSangrado, sinSangrado: db.sinSangrado });
   if (sh.pastillas) c.tomadas = db.tomadas;
   if (sh.animo) Object.assign(c, { moods: db.moods, registrosAnimo: db.registrosAnimo });
   if (sh.sintomas) c.cuerpo = db.cuerpo;
@@ -1655,13 +1702,20 @@ function armarCompartido() {
 }
 // El servidor no calcula fases: la app le deja escritos los avisos de los próximos meses
 function agendaFases() {
-  const n = Number(db.avisoFase ?? 2), h = hoy(), out = []; if (!n) return out;
+  const n = Number(db.avisoFase ?? 2), h = hoy(), out = [], ella = db.nombres.yo || 'ella';
   let antes = faseClave(info(h).fase);
-  for (let i = 1; i <= 120; i++) {
+  if (n) for (let i = 1; i <= 120; i++) {
     const f = faseClave(info(sumar(h, i)).fase);
-    if (f && f !== antes && i >= n) out.push({ dia: iso(sumar(h, i - n)), texto: `${n === 1 ? 'Mañana' : `En ${n} días`} ${db.nombres.yo || 'ella'} empieza ${FASE_INFO[f].aviso}. ${FASE_INFO[f].el}` });
+    if (f && f !== antes && i >= n) out.push({ dia: iso(sumar(h, i - n)), texto: `${n === 1 ? 'Mañana' : `En ${n} días`} ${ella} empieza ${FASE_INFO[f].aviso}. ${FASE_INFO[f].el}` });
     antes = f;
   }
+  // atraso: a los 2 y a los 7 días. Si ella anota que le vino, esta lista se rehace y no sale
+  const pr = prediccion(), ref = pr.esperado || pr.futuros[0]?.inicio;
+  if (ref) [2, 7].forEach(d => {
+    const dia = iso(sumar(ref, d)), texto = `${cap(ella)} tiene ${d} días de atraso según lo que anotó. Preguntale cómo está.`, ya = out.find(x => x.dia === dia);
+    if (dia < iso(h)) return;
+    if (ya) ya.texto = texto + ' ' + ya.texto; else out.push({ dia, texto });
+  });
   return out;
 }
 async function subir() {
@@ -1934,6 +1988,8 @@ function pintarEl() {
   if (verCiclo) {
     const inf = info(h), fi = FASE_INFO[faseClave(inf.fase)];
     html += `<svg class="wheel" viewBox="0 0 240 240">${ruedaSVG(inf)}</svg><p class="sub" style="text-align:center;margin-top:6px">${esc(inf.texto)}</p>`;
+    const pr = prediccion();
+    if (pr.atraso >= 2) html += `<div class="card" data-pl="atraso"><h2>Tiene ${pr.atraso} días de atraso</h2><p style="font-size:14px;line-height:1.6">Según lo que anotó, el sangrado se esperaba para el ${fmtCorto(pr.esperado).toLowerCase()}. Puede variar por estrés, cansancio o cambios de rutina, o quizás todavía no lo anotó. Preguntale cómo está y si necesita algo.</p></div>`;
     if (fi) {
       const prox = proximaFase(h);
       html += `<div class="card" data-pl="fase"><div class="row" style="justify-content:flex-start"><span class="pt" style="background:${fi.c}"></span><h2 style="margin:0">${fi.nombre}</h2></div>
@@ -1986,7 +2042,7 @@ function pintarEl() {
 /* ---------- secciones plegables ---------- */
 // Arrancan cerradas, menos las de uso diario. Cada celu recuerda cuáles quedaron abiertas.
 const PLEGABLES = ['inicio','calendario','stats','ajustes','el'];
-const ABIERTAS = ['inicio:cardPastilla','inicio:cardTareas','inicio:cardNotas','el:Pastilla de hoy','el:Notitas'];
+const ABIERTAS = ['inicio:cardPastilla','inicio:cardPeriodo','el:atraso','inicio:cardTareas','inicio:cardNotas','el:Pastilla de hoy','el:Notitas'];
 let plegado = {}; try { plegado = JSON.parse(localStorage.getItem('orbita:plegado')) || {}; } catch {}
 const estaAbierta = c => plegado[c.dataset.pl] ?? ABIERTAS.includes(c.dataset.pl);
 function prepararPlegables(id) {
