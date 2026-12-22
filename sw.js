@@ -2,7 +2,7 @@
 // Guarda una copia de la app para que abra sin internet.
 // Siempre intenta primero la versión nueva (así los cambios llegan solos).
 
-const CACHE = 'orbita-v6';
+const CACHE = 'orbita-v7';
 const BASE = ['./', './index.html', './config.js', './manifest.json', './iconos/icono-192.png', './iconos/icono-512.png'];
 const EXTERNOS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
