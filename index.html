@@ -164,6 +164,13 @@ nav button.on{color:var(--marca)}
 .stepper.mini{gap:8px}.stepper.mini button{width:32px;height:32px;font-size:18px}.stepper.mini b{font-size:17px;min-width:18px}
 .pixleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--soft)}
 .pixleg span{display:flex;align-items:center;gap:5px}.pixleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.pleg>:first-child{position:relative;margin:-16px -16px 0;padding:16px 46px 10px 16px;cursor:pointer;border-radius:22px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pleg>.row:first-child{padding-bottom:4px}
+.pleg>:first-child::after{content:"";position:absolute;right:20px;top:22px;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(225deg);transition:transform .2s,top .2s}
+.pleg.cerrada>:first-child{margin-bottom:-16px;padding-bottom:16px}
+.pleg.cerrada>:first-child::after{transform:rotate(45deg);top:19px}
+.pleg.cerrada>:not(:first-child),.pleg.cerrada>:first-child .btn{display:none!important}
+.plegTodo{display:block;margin:12px 4px -6px auto}
 .tarea{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep)}
 .tarea .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--active);background:var(--card);color:#fff;flex:none;font-size:14px;font-weight:600;line-height:1;padding:0;position:relative}
 .tarea .chk::after{content:"";position:absolute;inset:-10px}
@@ -449,7 +456,7 @@ nav button.on{color:var(--marca)}
     <div id="moodEditor"></div>
     <button class="btn ghost small" id="addMood" style="margin-top:12px">+ Agregar estado</button>
   </div>
-  <div class="card">
+  <div class="card" id="cardCompartir">
     <h2>Compartir con <span id="nomElTit"></span></h2>
     <div id="vinculoBox"></div>
     <h3>Qué puede ver</h3>
@@ -1929,7 +1936,7 @@ function pintarEl() {
     html += `<svg class="wheel" viewBox="0 0 240 240">${ruedaSVG(inf)}</svg><p class="sub" style="text-align:center;margin-top:6px">${esc(inf.texto)}</p>`;
     if (fi) {
       const prox = proximaFase(h);
-      html += `<div class="card"><div class="row" style="justify-content:flex-start"><span class="pt" style="background:${fi.c}"></span><h2 style="margin:0">${fi.nombre}</h2></div>
+      html += `<div class="card" data-pl="fase"><div class="row" style="justify-content:flex-start"><span class="pt" style="background:${fi.c}"></span><h2 style="margin:0">${fi.nombre}</h2></div>
         <h3>Cómo acompañarla</h3><p style="font-size:14px;line-height:1.6">${fi.el}</p>
         ${prox ? `<p class="note">${prox.en === 1 ? 'Mañana' : `En ${prox.en} días`} empieza ${FASE_INFO[prox.fase].aviso}.</p>` : ''}</div>`;
     }
@@ -1967,7 +1974,7 @@ function pintarEl() {
     <div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn ghost small" id="elSalir">Cerrar sesión</button><button class="btn ghost small" id="elDesvincular">Desconectarme</button></div></div>`;
   $('elBody').innerHTML = html;
   pintarNotas($('notasEl'), duenaId, RAPIDAS_EL);
-  prepararTema(); pintarAvisos();
+  prepararTema(); pintarAvisos(); prepararPlegables('el');
   $('elSalir').onclick = salir;
   $('elDesvincular').onclick = async () => {
     if (!await confirmar(`¿Desconectarte de ${ella}? Vas a dejar de ver lo que comparte.`, 'Desconectarme')) return;
@@ -1976,6 +1983,39 @@ function pintarEl() {
   };
 }
 
+/* ---------- secciones plegables ---------- */
+// Arrancan cerradas, menos las de uso diario. Cada celu recuerda cuáles quedaron abiertas.
+const PLEGABLES = ['inicio','calendario','stats','ajustes','el'];
+const ABIERTAS = ['inicio:cardPastilla','inicio:cardTareas','inicio:cardNotas','el:Pastilla de hoy','el:Notitas'];
+let plegado = {}; try { plegado = JSON.parse(localStorage.getItem('orbita:plegado')) || {}; } catch {}
+const estaAbierta = c => plegado[c.dataset.pl] ?? ABIERTAS.includes(c.dataset.pl);
+function prepararPlegables(id) {
+  if (!PLEGABLES.includes(id)) return;
+  const cards = [...$('s-' + id).querySelectorAll('.card')].filter(c => { const p = c.firstElementChild; return p && (p.tagName === 'H2' || p.querySelector(':scope > h2')); });
+  cards.forEach(c => {
+    const cab = c.firstElementChild, h = cab.tagName === 'H2' ? cab : cab.querySelector('h2');
+    if (!c.classList.contains('pleg')) { c.classList.add('pleg'); c.dataset.pl = id + ':' + (c.dataset.pl || c.id || h.id || h.textContent.trim()); }
+    const abierta = estaAbierta(c);
+    c.classList.toggle('cerrada', !abierta);
+    cab.setAttribute('role', 'button'); cab.tabIndex = 0; cab.setAttribute('aria-expanded', abierta);
+  });
+  if (cards.length < 3) return;
+  let b = $('s-' + id).querySelector('.plegTodo');
+  if (!b) { b = document.createElement('button'); b.className = 'enlace plegTodo'; cards[0].before(b); }
+  const alguna = cards.some(c => !c.hidden && estaAbierta(c));
+  b.textContent = alguna ? 'Cerrar todas' : 'Abrir todas';
+  b.onclick = () => { cards.forEach(c => plegado[c.dataset.pl] = !alguna); guardarPlegado(id); };
+}
+function guardarPlegado(id) { localStorage.setItem('orbita:plegado', JSON.stringify(plegado)); prepararPlegables(id); }
+function tocarCabecera(e) {
+  const cab = e.target.closest('.pleg > :first-child');
+  if (!cab || e.target.closest('button, input, a')) return;
+  if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+  const c = cab.parentElement; plegado[c.dataset.pl] = !estaAbierta(c); guardarPlegado(c.dataset.pl.split(':')[0]);
+}
+document.addEventListener('click', tocarCabecera); document.addEventListener('keydown', tocarCabecera);
+new MutationObserver(() => prepararPlegables('stats')).observe($('intimStats'), { childList: true });   // se redibuja al cambiar de mes
+
 /* ---------- navegación ---------- */
 const PANTALLAS = { inicio:pintarDia, calendario:pintarCalendario, diario:pintarDiario, stats:pintarStats, ajustes:pintarAjustes };
 function pantalla(id) {
@@ -1983,12 +2023,12 @@ function pantalla(id) {
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + id));
   window.scrollTo(0,0);
 }
-function repintar() { const on = document.querySelector('nav button.on'); if (on && !document.body.classList.contains('sin-nav')) PANTALLAS[on.dataset.s](); }
+function repintar() { const on = document.querySelector('nav button.on'); if (on && !document.body.classList.contains('sin-nav')) { PANTALLAS[on.dataset.s](); prepararPlegables(on.dataset.s); } }
 function ir(s) {
   document.body.classList.remove('sin-nav');
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.s === s));
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
-  PANTALLAS[s](); window.scrollTo(0,0);
+  PANTALLAS[s](); prepararPlegables(s); window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => ir(b.dataset.s));
 
