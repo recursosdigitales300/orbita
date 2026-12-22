@@ -184,6 +184,9 @@ nav button.on{color:var(--marca)}
 .graf .b{fill:var(--active)} .graf .b.act{fill:var(--active-strong)}
 .tabla{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
 .tabla td{padding:6px 0;border-bottom:1px solid var(--sep)} .tabla td:last-child{text-align:right;font-weight:600}
+.tabla.cols td,.tabla.cols th{text-align:right;padding:6px 0 6px 6px}.tabla.cols td:first-child,.tabla.cols th:first-child{text-align:left;padding-left:0}
+.tabla.cols th{font-size:12px;font-weight:600;color:var(--soft);border-bottom:1px solid var(--sep);vertical-align:bottom}
+.tanda{padding:10px 0;border-bottom:1px solid var(--sep);font-size:14px;line-height:1.5}.tanda b{font-weight:600}
 .resumen{font-size:15px;line-height:1.65;color:var(--ink)}
 .titulo-mes{background:none;border:none;font:inherit;font-size:20px;font-weight:600;color:var(--ink);padding:6px 4px;cursor:pointer}
 .titulo-mes::after{content:' ▾';font-size:14px;color:var(--soft)}
@@ -399,6 +402,7 @@ nav button.on{color:var(--marca)}
   <div class="card"><h2>Tu historia</h2><p class="note" style="margin-top:0">Todos tus meses y años juntos. Tocá la línea para ver cada mes.</p>
     <div class="chips" id="histChips"></div><p id="histTxt" style="font-size:15px;font-weight:600;margin-top:12px"></p><div id="histGraf"></div>
     <details id="histTabla"><summary>Ver año por año</summary><div></div></details></div>
+  <div class="card" id="cardVida"><h2>Tu ciclo en números</h2><p class="note" style="margin-top:0">Todo desde la primera vez que anotaste, sin importar el mes que elegiste arriba.</p><div id="vidaBox"></div></div>
   <div class="card"><h2>Las fases</h2><p class="note" style="margin-top:0">Tocá una para leer qué pasa y cómo te puede afectar.</p><div id="fasesInfo"></div></div>
   <div class="card" id="intimStats"></div>
 </section>
@@ -1254,6 +1258,109 @@ function pintarHistoria() {
   const porAnio = junta(4); tabla.hidden = false;
   tabla.lastElementChild.innerHTML = `<table class="tabla">${Object.keys(porAnio).sort().reverse().map(a => `<tr><td>${a}</td><td>${unidad(cuenta(porAnio[a]))}</td></tr>`).join('')}</table>`;
 }
+/* ---------- todo el ciclo en números ---------- */
+// Las pastillas salen de las etapas (desde y hasta), no de las marcadas.
+function vidaCiclo() {
+  const h = hoy(), hk = iso(h), prom = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : null;
+  const per = db.periodos.filter(x => x.inicio && x.inicio <= hk).sort((a,b) => a.inicio < b.inicio ? -1 : 1);
+  const sinDesde = db.etapas.some(e => !e.desde);
+  const ultimaPast = db.tomadas[hk] ? h : sumar(h, -1);   // la de hoy cuenta cuando está marcada
+  const anios = {}, anio = k => anios[k.slice(0, 4)] ||= { past:0, sang:0, ciclos:[] };
+  let total = 0; const hitos = [];
+  const tandas = db.etapas.filter(e => e.desde && e.desde <= hk).sort((a,b) => a.desde < b.desde ? -1 : 1).map(e => {
+    const fin = e.hasta && e.hasta < hk ? fromIso(e.hasta) : null, tope = fin && fin < ultimaPast ? fin : ultimaPast;
+    const t = { desde:e.desde, hasta: fin ? e.hasta : null, activas:0, placebo:0, calculados:[] };
+    for (let f = fromIso(e.desde); f <= tope; f = sumar(f, 1)) {
+      if (etapaDe(f) !== e) continue;   // si dos etapas se pisan, cada día cuenta una vez
+      const dia = info(f).dia, k = iso(f);
+      dia >= 22 ? t.placebo++ : t.activas++;
+      anio(k).past++; if (++total % 1000 === 0) hitos.push([total, k]);
+      // semana de placebo sin sangrado anotado: se calcula uno
+      if (dia === 22 && sumar(f, 2) <= h) {
+        const a = iso(sumar(f, -7)), b = iso(sumar(f, 20));
+        if (!per.some(x => x.inicio >= a && x.inicio <= b)) t.calculados.push(iso(sumar(f, 2)));
+      }
+    }
+    t.past = t.activas + t.placebo;
+    t.anotados = per.filter(x => etapaDe(fromIso(x.inicio)) === e).length;
+    return t;
+  });
+  const naturales = per.filter(x => !conPastilla(fromIso(x.inicio)));
+  const calculados = tandas.flatMap(t => t.calculados);
+  per.forEach(x => anio(x.inicio).sang++); calculados.forEach(k => anio(k).sang++);
+
+  // ciclos sin pastilla: de un período al siguiente, sin ninguna tanda en el medio
+  const ciclos = [], largos = [];
+  for (let i = 1; i < naturales.length; i++) {
+    const a = naturales[i-1].inicio, b = naturales[i].inicio, d = dias(fromIso(a), fromIso(b));
+    if (db.etapas.some(e => (!e.desde || e.desde < b) && (!e.hasta || e.hasta >= a))) continue;
+    if (d > 60) { largos.push({ a, b, d }); continue; }
+    if (d < 15) continue;
+    ciclos.push({ a, b, d }); anio(a).ciclos.push(d);
+  }
+  const orden = [...ciclos].sort((x,y) => x.d - y.d);
+  // cómo fueron antes, entre y después de las tandas
+  const tramos = [];
+  if (tandas.length && !sinDesde) for (let i = 0; i <= tandas.length; i++) {
+    const c = ciclos.filter(x => (!i || x.a > (tandas[i-1].hasta || '9')) && (i === tandas.length || x.a < tandas[i].desde));
+    if (c.length) tramos.push({ n: i === 0 ? 'Antes de la primera tanda' : i === tandas.length ? 'Después de la última tanda' : `Entre la tanda ${i} y la ${i+1}`, prom: prom(c.map(x => x.d)), cant: c.length });
+  }
+  const dur = per.filter(x => x.fin).map(x => ({ k:x.inicio, d: dias(fromIso(x.inicio), fromIso(x.fin)) + 1 })).filter(x => x.d >= 1).sort((x,y) => x.d - y.d);
+  const primero = [per[0]?.inicio, tandas[0]?.desde].filter(Boolean).sort()[0] || null;
+  const semana = Array(7).fill(0); per.forEach(x => semana[fromIso(x.inicio).getDay()]++);
+  return { per, tandas, sinDesde, total, activas: tandas.reduce((n,t) => n + t.activas, 0), placebo: tandas.reduce((n,t) => n + t.placebo, 0), hitos,
+    naturales: naturales.length, conPast: per.length - naturales.length, calculados: calculados.length, sangrados: per.length + calculados.length,
+    ciclos, corto: orden[0], largo: orden.at(-1), promCiclo: prom(ciclos.map(x => x.d)), largos, tramos,
+    dur, promDur: prom(dur.map(x => x.d)), primero, anios, semana };
+}
+const fmtAnio = k => fromIso(k).toLocaleDateString('es-AR', { day:'numeric', month:'short', year:'numeric' }).replace(/ de /g, ' ');
+const miles = n => n.toLocaleString('es-AR', { useGrouping: 'always' });
+const plural = (n, uno, varios) => `${miles(n)} ${n === 1 ? uno : varios}`;
+function tiempoEntre(a, b) {   // los dos días incluidos
+  const x = fromIso(a), y = sumar(fromIso(b), 1);
+  let m = (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth(); if (y.getDate() < x.getDate()) m--;
+  if (m < 1) return plural(dias(x, y), 'día', 'días');
+  const an = Math.floor(m / 12), me = m % 12;
+  return [an && plural(an, 'año', 'años'), me && plural(me, 'mes', 'meses')].filter(Boolean).join(' y ');
+}
+function lineaVida(v) {
+  const h = hoy(), a = fromIso(v.primero), tot = Math.max(1, dias(a, h)), x = f => 4 + Math.max(0, Math.min(1, dias(a, f) / tot)) * 302;
+  const ys = []; for (let y = a.getFullYear() + 1; y <= h.getFullYear(); y++) ys.push(y);
+  const cada = Math.ceil(ys.length / 7) || 1;
+  return `<svg class="graf" viewBox="0 0 310 42" role="img" aria-label="Línea de tiempo con tus etapas con pastilla"><rect x="4" y="6" width="302" height="14" rx="4" style="fill:#F4C0D1"/>`
+    + v.tandas.map(t => { const p = x(fromIso(t.desde)), q = t.hasta ? x(fromIso(t.hasta)) : 306; return `<rect class="b act" x="${p}" y="6" width="${Math.max(2, q - p)}" height="14"/>`; }).join('')
+    + ys.filter((_, i) => i % cada === 0).map(y => { const p = x(new Date(y, 0, 1)); return p > 12 && p < 296 ? `<text x="${p}" y="36" text-anchor="middle">${y}</text>` : ''; }).join('')
+    + `</svg><div class="pixleg" style="margin-top:4px"><span><i style="background:#F4C0D1"></i>Sin pastilla</span><span><i style="background:var(--active-strong)"></i>Con pastilla</span></div>`;
+}
+function pintarVida() {
+  const box = $('vidaBox'), v = vidaCiclo(), hk = iso(hoy());
+  if (!v.primero) { box.innerHTML = '<p class="log" style="margin-top:0">Cuando anotes tus períodos en Calendario y tus etapas con pastilla en Ajustes, acá vas a ver todo junto.</p>'; return; }
+  const stat = (a, b) => `<div class="stat"><p>${a}</p><p>${b}</p></div>`, fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const tabla = f => `<table class="tabla">${f.filter(Boolean).join('')}</table>`;
+  let html = `<div class="grid2">${stat('Pastillas en tu vida', miles(v.total))}${stat('Sangrados en tu vida', miles(v.sangrados))}${stat('Tandas de pastillas', v.tandas.length)}${stat('Ciclo promedio sin pastilla', v.promCiclo ? num(v.promCiclo) + ' días' : '–')}</div>`;
+  html += `<h3>Tu recorrido</h3>${lineaVida(v)}` + tabla([
+    v.per[0] && fila('Primer período anotado', fmtAnio(v.per[0].inicio)), v.per[0] && fila('Pasaron', tiempoEntre(v.per[0].inicio, hk)),
+    v.total && fila('Tiempo con pastilla', `${Math.round(v.total / (dias(fromIso(v.primero), hoy()) + 1) * 100)}%`)]);
+  if (v.sinDesde) html += '<p class="note">Tenés una etapa con pastilla sin fecha de inicio, así que no entra en la cuenta. Completala en Ajustes.</p>';
+  if (v.tandas.length) html += `<h3>Tus pastillas</h3><p style="font-size:15px">${plural(v.activas, 'activa', 'activas')} y ${plural(v.placebo, 'de placebo', 'de placebo')}, unas ${plural(Math.ceil(v.total / 28), 'caja', 'cajas')} de 28.</p>`
+    + v.tandas.map((t, i) => `<div class="tanda"><b>Tanda ${i+1}: ${plural(t.past, 'pastilla', 'pastillas')}</b><br>${fmtAnio(t.desde)} a ${t.hasta ? fmtAnio(t.hasta) : 'hoy'} · ${tiempoEntre(t.desde, t.hasta || hk)}<br><span class="sub">${plural(t.activas, 'activa', 'activas')}, ${miles(t.placebo)} de placebo · ${plural(t.anotados + t.calculados.length, 'sangrado', 'sangrados')}</span></div>`).join('')
+    + '<p class="note">Se cuenta una por día desde que empezaste hasta que dejaste cada tanda, aunque no las hayas marcado. La de hoy se suma cuando la marcás.</p>';
+  html += `<h3>Tus sangrados</h3>` + tabla([fila('Menstruaciones sin pastilla', miles(v.naturales)), v.tandas.length && fila('Con pastilla, anotados', miles(v.conPast)), v.calculados && fila('Con pastilla, calculados', miles(v.calculados)), fila('Total', miles(v.sangrados)),
+    v.promDur && fila('Duración promedio', num(v.promDur) + ' días'), v.promDur && fila('Días con sangrado en tu vida', '≈ ' + miles(Math.round(v.sangrados * v.promDur)))]);
+  if (v.calculados) html += '<p class="note">Los calculados son semanas de placebo en las que no hay un período anotado: se cuenta un sangrado en cada una. Si alguna vez no te vino, el número real es un poco menor.</p>';
+  if (v.ciclos.length) {
+    html += `<h3>Tus ciclos sin pastilla</h3>` + tabla([fila('Ciclos completos', v.ciclos.length), fila('El más corto', `${v.corto.d} días<br><span class="sub">${fmtAnio(v.corto.a)}</span>`), fila('El más largo', `${v.largo.d} días<br><span class="sub">${fmtAnio(v.largo.a)}</span>`),
+      ...(v.tramos.length > 1 ? v.tramos.map(t => fila(t.n, num(t.prom) + ' días')) : [])]);
+    if (v.largos.length) html += `<p class="note">${v.largos.length === 1 ? 'Hay una pausa' : `Hay ${v.largos.length} pausas`} de más de 60 días entre períodos, que no ${v.largos.length === 1 ? 'entra' : 'entran'} en el promedio. La más larga: ${Math.max(...v.largos.map(x => x.d))} días.</p>`;
+  }
+  const curios = [], maxS = Math.max(...v.semana), topS = v.semana.filter(n => n === maxS).length === 1 ? v.semana.indexOf(maxS) : -1;
+  v.hitos.forEach(([n, k]) => curios.push(`Tu pastilla número ${miles(n)} fue el ${fmtAnio(k)}.`));
+  if (v.per.length >= 10 && topS >= 0) curios.push(`El día que más veces te vino es el ${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][topS]}: ${maxS} veces.`);
+  if (v.dur.length > 1 && v.dur[0].d !== v.dur.at(-1).d) curios.push(`Tu período más corto duró ${plural(v.dur[0].d, 'día', 'días')} y el más largo, ${v.dur.at(-1).d} (${fmtAnio(v.dur.at(-1).k)}).`);
+  if (curios.length) html += `<h3>Datos curiosos</h3><p class="log" style="margin-top:0">${curios.join('<br>')}</p>`;
+  html += `<details><summary>Ver año por año</summary><table class="tabla cols"><tr><th>Año</th><th>Sangrados</th><th>Pastillas</th><th>Ciclo promedio</th></tr>${Object.keys(v.anios).sort().reverse().map(a => { const q = v.anios[a]; return `<tr><td>${a}</td><td>${q.sang}</td><td>${q.past || '–'}</td><td>${q.ciclos.length ? num(q.ciclos.reduce((x,y) => x+y, 0) / q.ciclos.length) + ' días' : '–'}</td></tr>`; }).join('')}</table></details>`;
+  box.innerHTML = html;
+}
 function primerAnioDatos() {
   const ks = [db.registrosAnimo, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
@@ -1339,7 +1446,7 @@ function pintarStats() {
   $('pixels').innerHTML = px;
   $('pixLeg').innerHTML = db.moods.filter(x => x.nombre?.trim()).map(x => `<span><i style="background:${x.color}"></i>${esc(x.nombre)}</span>`).join('');
 
-  pintarHistoria();
+  pintarHistoria(); pintarVida();
 
   $('fasesInfo').innerHTML = ['Menstrual','Folicular','Ovulatoria','Lútea','Activas','Placebo'].map(f => {
     const x = FASE_INFO[f];
