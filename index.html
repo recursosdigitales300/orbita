@@ -164,6 +164,26 @@ nav button.on{color:var(--marca)}
 .stepper.mini{gap:8px}.stepper.mini button{width:32px;height:32px;font-size:18px}.stepper.mini b{font-size:17px;min-width:18px}
 .pixleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--soft)}
 .pixleg span{display:flex;align-items:center;gap:5px}.pixleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tarea{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep)}
+.tarea .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--active);background:var(--card);color:#fff;flex:none;font-size:14px;font-weight:600;line-height:1;padding:0;position:relative}
+.tarea .chk::after{content:"";position:absolute;inset:-10px}
+.tarea .chk.on{background:var(--active-strong);border-color:var(--active-strong)}
+.tarea .txt{flex:1;min-width:0;background:none;border:none;text-align:left;color:var(--ink);font-size:15px;font-weight:500;padding:0;overflow-wrap:anywhere}
+.tarea .txt small{display:block;font-size:12px;color:var(--soft);font-weight:500;margin-top:1px}
+.tarea.hecha .txt > span{text-decoration:line-through;opacity:.6}
+.diasem{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.diasem button{border:none;border-radius:12px;padding:9px 0;background:var(--chip);color:var(--ink);font-size:13px;font-weight:600}
+.diasem button.sel{background:var(--active-strong);color:#fff}
+.enlace{background:none;border:none;color:var(--soft);font-size:13px;font-weight:600;text-decoration:underline;padding:8px 0}
+.graf{width:100%;height:auto;display:block;touch-action:pan-y;margin-top:6px}
+.graf text{font-family:inherit;font-size:10px;fill:var(--soft)}
+.graf .g{stroke:var(--sep);stroke-width:1}
+.graf .l{fill:none;stroke:var(--soft);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.graf .p{fill:var(--soft);stroke:var(--card);stroke-width:2}
+.graf .cur{stroke:var(--line);stroke-width:1.5}
+.graf .b{fill:var(--active)} .graf .b.act{fill:var(--active-strong)}
+.tabla{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.tabla td{padding:6px 0;border-bottom:1px solid var(--sep)} .tabla td:last-child{text-align:right;font-weight:600}
 .resumen{font-size:15px;line-height:1.65;color:var(--ink)}
 .titulo-mes{background:none;border:none;font:inherit;font-size:20px;font-weight:600;color:var(--ink);padding:6px 4px;cursor:pointer}
 .titulo-mes::after{content:' ▾';font-size:14px;color:var(--soft)}
@@ -172,7 +192,7 @@ nav button.on{color:var(--marca)}
 .mesgrid button.sel{background:var(--active-strong);color:#fff}
 .mesgrid button:disabled{opacity:.3}
 #mmAnio{width:auto;min-width:110px;text-align:center;font-size:18px;font-weight:600}
-:root[data-tema=oscuro] .pixels span[style]{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+:root[data-tema=oscuro] .pixels span[style]:not(.lb){box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
 .moodedit input[type=text]{flex:1}
 .moodedit input[type=color]{width:42px;height:40px;padding:2px;border-radius:12px;flex:none}
 .moodedit select{width:52px;flex:none;padding-left:6px;padding-right:2px}
@@ -254,6 +274,20 @@ nav button.on{color:var(--marca)}
       <button class="btn" id="tomar"></button>
       <button class="btn ghost small" id="placeboHoy">Empecé la caja este día</button>
     </div>
+  </div>
+
+  <div class="card" id="cardTareas">
+    <div class="row"><h2 style="margin:0">Pendientes</h2><span class="sub" id="tarCuenta"></span></div>
+    <div id="tarLista" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:12px"><input id="tarTxt" type="text" maxlength="200" placeholder="Anotá algo para hacer…" enterkeyhint="done"><button class="btn small" id="tarAdd">Agregar</button></div>
+    <button class="enlace" id="tarMas">Elegir otro día o repetir</button>
+    <div id="tarOpc" hidden>
+      <label for="tarDia" style="margin-top:4px">Desde qué día</label><input id="tarDia" type="date">
+      <label>Repetir estos días (si no elegís ninguno, es una sola vez)</label>
+      <div class="diasem" id="tarSem"></div>
+      <button class="enlace" id="tarTodos">Todos los días</button>
+    </div>
+    <details id="tarProx" hidden><summary></summary><div></div></details>
   </div>
 
   <div class="card" id="cardNotas" hidden><h2>Notitas</h2><div id="notasBox"></div></div>
@@ -361,7 +395,10 @@ nav button.on{color:var(--marca)}
   <div class="card"><h2>Ánimo por fase</h2><div class="bars" id="animoFase"></div></div>
   <div class="card"><h2>Energía por fase</h2><div class="bars" id="energiaFase"></div></div>
   <div class="card"><h2>Síntomas por fase</h2><div id="sintFase" class="log" style="margin-top:0"></div></div>
-  <div class="card"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el color del ánimo que más se parece a tu promedio de ese día.</p><div class="pixels" id="pixels"></div><div class="pixleg" id="pixLeg"></div></div>
+  <div class="card"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el color del ánimo que más se parece a tu promedio de ese día: cuanto más clarito, mejor.</p><div class="pixels" id="pixels"></div><div class="pixleg" id="pixLeg"></div></div>
+  <div class="card"><h2>Tu historia</h2><p class="note" style="margin-top:0">Todos tus meses y años juntos. Tocá la línea para ver cada mes.</p>
+    <div class="chips" id="histChips"></div><p id="histTxt" style="font-size:15px;font-weight:600;margin-top:12px"></p><div id="histGraf"></div>
+    <details id="histTabla"><summary>Ver año por año</summary><div></div></details></div>
   <div class="card"><h2>Las fases</h2><p class="note" style="margin-top:0">Tocá una para leer qué pasa y cómo te puede afectar.</p><div id="fasesInfo"></div></div>
   <div class="card" id="intimStats"></div>
 </section>
@@ -418,6 +455,7 @@ nav button.on{color:var(--marca)}
     <select id="avisoFase"><option value="0">No avisarle</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option></select>
     <div class="stat" style="margin-top:12px"><p>Así le llegaría el próximo aviso</p><p id="previewEl" style="font-size:14px;font-weight:500;line-height:1.55"></p></div>
   </div>
+  <div class="card" id="cardAvisos"><h2>Notificaciones</h2><div class="avisosBox"></div></div>
   <div class="card">
     <h2>Privacidad</h2>
     <p class="sub" id="pinTxt" style="margin-top:0"></p><div class="row" id="pinBtns" style="justify-content:flex-start;gap:8px;margin-top:10px"></div>
@@ -478,7 +516,6 @@ const SINTOMAS = ['Cólicos', 'Hinchazón', 'Dolor de cabeza', 'Granitos', 'Pech
 const MOV_TIPOS = ['Gimnasio', 'Caminata', 'Correr', 'Yoga', 'Baile', 'Bici', 'Pilates', 'Otro'];
 const ENERGIA = ['', 'Agotada', 'Baja', 'Normal', 'Buena', 'A full'];
 const INTIM_TIPOS = ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'];
-const PROTECCION = ['Pastilla', 'Preservativo', 'Ninguna'];
 const COMPARTIR = [['fase','Tu ciclo y tu fase'], ['pastillas','Qué días tomaste la pastilla'], ['animo','Tu ánimo del día'], ['sintomas','Tus síntomas'], ['movimiento','Tu movimiento y energía'], ['diario','Tus respuestas del diario'], ['intimidad','Intimidad']];
 
 const DEFAULT = {
@@ -500,6 +537,7 @@ const DEFAULT = {
   intimTipos: ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'],
   periodos: [],
   etapas: [{ desde:null, hasta:null }],
+  tareas: [],
   compartir: { fase:true, pastillas:true, animo:false, sintomas:false, movimiento:false, diario:false, intimidad:false },
   avisoEl: '11:00',
   avisoFase: 2,
@@ -508,7 +546,8 @@ const DEFAULT = {
 
 let CLAVE = 'orbita';
 let db;
-const PALETA_ANIMO = ['#FFE27A','#FFB8D2','#CDB8F2','#8FA6D8','#5B6894','#363D5C'];
+// una sola gama: más claro = mejor, más oscuro = peor
+const PALETA_ANIMO = ['#FFCFE0','#FF9BBE','#E8649A','#B23574','#84266A','#5A1A55'];
 function mezclar(a, b, t) {
   const x = [a, b].map(h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16)));
   return '#' + x[0].map((v, i) => Math.round(v + (x[1][i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -520,7 +559,7 @@ function colorPos(i, n) {
 function recolorear(lista) { lista.forEach((m, i) => m.color = colorPos(i, lista.length)); }
 function tinta(hex) {
   const [r,g,b] = [1,3,5].map(i => parseInt(hex.slice(i, i+2), 16) / 255).map(c => c <= .03928 ? c/12.92 : ((c+.055)/1.055) ** 2.4);
-  return (.2126*r + .7152*g + .0722*b) > .28 ? '#2C2470' : '#FFFFFF';
+  return (.2126*r + .7152*g + .0722*b) > .2 ? '#1F1850' : '#FFFFFF';
 }
 function normalizar(obj) {
   const d = Object.assign(structuredClone(DEFAULT), obj || {});
@@ -590,11 +629,11 @@ let intimAbierta = false;
 const K = () => iso(sel);
 const esHoy = () => K() === iso(hoy());
 
-function dialogo(texto, { input = false, tipo = 'text', ok = 'Sí' } = {}) {
+function dialogo(texto, { input = false, tipo = 'text', ok = 'Sí', valor = '' } = {}) {
   return new Promise(res => {
     const m = $('modal'), inp = $('mInput');
     $('mTxt').textContent = texto; $('mSi').textContent = ok;
-    inp.hidden = !input; inp.type = tipo; inp.value = '';
+    inp.hidden = !input; inp.type = tipo; inp.value = valor;
     inp.inputMode = tipo === 'password' ? 'numeric' : 'text';
     m.hidden = false; if (input) setTimeout(() => inp.focus(), 50);
     const cerrar = v => { m.hidden = true; $('mSi').onclick = $('mNo').onclick = m.onclick = inp.onkeydown = null; res(v); };
@@ -605,7 +644,7 @@ function dialogo(texto, { input = false, tipo = 'text', ok = 'Sí' } = {}) {
   });
 }
 const confirmar = (t, ok = 'Sí') => dialogo(t, { ok });
-const pedir = (t, tipo = 'text', ok = 'Listo') => dialogo(t, { input:true, tipo, ok });
+const pedir = (t, tipo = 'text', ok = 'Listo', valor = '') => dialogo(t, { input:true, tipo, ok, valor });
 const pedirPin = async (ok = 'Desbloquear') => { const p = await pedir('Tu PIN', 'password', ok); if (p === null) return false; if (p === db.pin) return true; toast('PIN incorrecto'); return false; };
 
 function elegirMes(actual, { min, max, hastaHoy = false }) {
@@ -765,7 +804,7 @@ function pintarDia() {
     $('placeboHoy').textContent = esHoy() ? 'Empecé la caja hoy' : 'Empecé la caja este día';
   }
 
-  pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
+  pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
   $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
   $('respuesta').value = db.diario[k]?.texto || '';
   $('lindo').value = db.diario[k]?.lindo || '';
@@ -901,15 +940,14 @@ function pintarIntim() {
   }
   body.innerHTML = `
     <h3>¿Qué y cuántas veces?</h3><div id="iTipos"></div>
-    <p class="sub" style="margin-top:10px">Total del día: <b style="color:var(--ink)">${r.veces || 0} ${r.veces === 1 ? 'vez' : 'veces'}</b></p>
+    <p class="sub" style="margin-top:10px">Total del día: <b style="color:var(--ink)">${r.veces || 0}</b></p>
     <button class="btn ghost small" id="iEditar" style="margin-top:8px">Editar tipos</button>
-    <h3>Protección</h3><div class="chips" id="iProt"></div>
-    ${db.intimidad[k] ? '<button class="borrar" id="iBorrar" style="margin-top:14px">Borrar lo de este día</button>' : ''}`;
+    ${r.veces > 0 ? '<button class="borrar" id="iBorrar" style="margin-top:14px">Borrar lo de este día</button>' : ''}`;
   const set = cambio => {
     const n = { ...r, ...cambio };
     Object.keys(n.porTipo).forEach(t => { if (!(n.porTipo[t] > 0)) delete n.porTipo[t]; });
     n.tipos = Object.keys(n.porTipo); n.veces = Object.values(n.porTipo).reduce((a,b)=>a+b,0);
-    if (n.veces <= 0 && !n.proteccion.length) delete db.intimidad[k]; else db.intimidad[k] = n;
+    if (n.veces <= 0) delete db.intimidad[k]; else db.intimidad[k] = n;
     guardar(); pintarIntim();
   };
   lista.forEach(t => {
@@ -924,10 +962,87 @@ function pintarIntim() {
   });
   $('iEditar').onclick = () => { editandoTipos = true; pintarIntim(); };
   if ($('iBorrar')) $('iBorrar').onclick = async () => { if (await confirmar('¿Borrar lo que anotaste de intimidad este día?', 'Sí, borrar')) { delete db.intimidad[k]; guardar(); pintarIntim(); toast('Borrado'); } };
-  chipsSeleccion($('iProt'), PROTECCION, r.proteccion, true, (op, on) => set({ proteccion: on ? r.proteccion.filter(x=>x!==op) : [...r.proteccion, op] }));
 }
 let editandoTipos = false;
 $('intimLock').onclick = () => { intimAbierta = false; editandoTipos = false; pintarIntim(); };
+
+/* ---------- pendientes ---------- */
+// una vez: { id, texto, dia, hecha }   ·   repetida: { id, texto, dia, repite:[0..6], hasta, hechas:{fecha:true} }
+const SEMANA = [1,2,3,4,5,6,0];
+let tarRepite = [];
+function tocaTarea(t, k) {
+  if (t.repite?.length) return k >= t.dia && (!t.hasta || k <= t.hasta) && t.repite.includes(fromIso(k).getDay());
+  if (t.hecha) return t.hecha === k;
+  return t.dia === k || (k === iso(hoy()) && t.dia < k);   // lo que quedó sin hacer pasa a hoy
+}
+const tareaHecha = (t, k) => t.repite?.length ? !!t.hechas?.[k] : t.hecha === k;
+const textoRepite = r => r.length === 7 ? 'Todos los días' : SEMANA.filter(d => r.includes(d)).map(d => DOW[d]).join(', ');
+function filaTarea(t, k, meta) {
+  const hecha = tareaHecha(t, k), row = document.createElement('div');
+  row.className = 'tarea' + (hecha ? ' hecha' : '');
+  row.innerHTML = `<button class="chk${hecha ? ' on' : ''}" role="checkbox" aria-checked="${hecha}">${hecha ? '✓' : ''}</button><button class="txt"><span></span>${meta ? `<small>${esc(meta)}</small>` : ''}</button><button class="x" aria-label="Borrar">×</button>`;
+  const [chk, txt, del] = row.children;
+  chk.setAttribute('aria-label', t.texto); txt.firstChild.textContent = t.texto;
+  chk.onclick = () => {
+    if (t.repite?.length) { t.hechas ||= {}; if (hecha) delete t.hechas[k]; else t.hechas[k] = true; }
+    else if (hecha) delete t.hecha; else t.hecha = k;
+    guardar(); pintarTareas();
+  };
+  txt.onclick = async () => { const n = await pedir('Cambiar el texto', 'text', 'Guardar', t.texto); if (n?.trim()) { t.texto = cap(n.trim()); guardar(); pintarTareas(); } };
+  del.onclick = async () => {
+    const rep = t.repite?.length;
+    if (!await confirmar(rep ? `¿Dejar de repetir «${t.texto}» desde este día? Lo que ya marcaste queda guardado.` : `¿Borrar «${t.texto}»?`, 'Sí, borrar')) return;
+    const ayer = iso(sumar(fromIso(k), -1));
+    if (rep && ayer >= t.dia) t.hasta = ayer; else db.tareas.splice(db.tareas.indexOf(t), 1);
+    guardar(); pintarTareas();
+  };
+  return row;
+}
+function pintarTareas() {
+  const k = K(), hoyK = iso(hoy()), cont = $('tarLista'); cont.innerHTML = '';
+  const lista = db.tareas.filter(t => tocaTarea(t, k)).sort((a, b) => tareaHecha(a, k) - tareaHecha(b, k));
+  const hechas = lista.filter(t => tareaHecha(t, k)).length;
+  $('tarCuenta').textContent = lista.length ? (hechas === lista.length ? '¡Todo listo!' : `${hechas} de ${lista.length}`) : '';
+  if (!lista.length) cont.innerHTML = `<p class="log" style="margin-top:4px">${esHoy() ? 'No tenés nada pendiente para hoy.' : 'No hay nada anotado este día.'}</p>`;
+  lista.forEach(t => cont.appendChild(filaTarea(t, k, t.repite?.length ? textoRepite(t.repite) : t.dia < k && !t.hecha ? 'Quedó del ' + fmtCorto(fromIso(t.dia)).toLowerCase() : '')));
+  // próximas
+  const prox = db.tareas.filter(t => t.dia > hoyK && !t.hecha).sort((a, b) => a.dia < b.dia ? -1 : 1), det = $('tarProx');
+  det.hidden = !esHoy() || !prox.length; det.firstElementChild.textContent = `Próximas (${prox.length})`;
+  det.lastElementChild.innerHTML = '';
+  prox.forEach(t => {
+    const f = filaTarea(t, hoyK, fmtCorto(fromIso(t.dia)) + (t.repite?.length ? ' · ' + textoRepite(t.repite) : ''));
+    if (t.repite?.length) f.firstElementChild.remove();
+    det.lastElementChild.appendChild(f);
+  });
+  if (!$('tarDia').value || $('tarOpc').hidden) $('tarDia').value = k;
+  pintarSemana();
+}
+function pintarSemana() {
+  $('tarSem').innerHTML = '';
+  SEMANA.forEach(d => {
+    const b = document.createElement('button'), on = tarRepite.includes(d);
+    b.textContent = DOW[d]; b.className = on ? 'sel' : ''; b.setAttribute('aria-pressed', on);
+    b.onclick = () => { tarRepite = on ? tarRepite.filter(x => x !== d) : [...tarRepite, d]; pintarSemana(); };
+    $('tarSem').appendChild(b);
+  });
+  $('tarTodos').textContent = tarRepite.length === 7 ? 'Ninguno' : 'Todos los días';
+}
+$('tarTodos').onclick = () => { tarRepite = tarRepite.length === 7 ? [] : [...SEMANA]; pintarSemana(); };
+$('tarMas').onclick = () => {
+  const abrir = $('tarOpc').hidden; $('tarOpc').hidden = !abrir;
+  $('tarMas').textContent = abrir ? 'Ocultar opciones' : 'Elegir otro día o repetir';
+  if (!abrir) { tarRepite = []; $('tarDia').value = K(); pintarSemana(); }
+};
+$('tarAdd').onclick = () => {
+  const texto = $('tarTxt').value.trim(); if (!texto) return $('tarTxt').focus();
+  const dia = $('tarDia').value || K(), t = { id: 't' + Date.now(), texto: cap(texto), dia };
+  if (tarRepite.length) t.repite = [...tarRepite];
+  db.tareas.push(t); $('tarTxt').value = ''; tarRepite = [];
+  $('tarOpc').hidden = true; $('tarMas').textContent = 'Elegir otro día o repetir';
+  guardar(); pintarTareas();
+  toast(t.repite ? 'Agregada: ' + textoRepite(t.repite).toLowerCase() : dia !== K() ? 'Agregada para el ' + fmtCorto(fromIso(dia)).toLowerCase() : 'Agregada');
+};
+$('tarTxt').onkeydown = e => { if (e.key === 'Enter') $('tarAdd').click(); };
 
 function guardarDiario() {
   const k = K(), d = { pregunta: $('pregunta').textContent, texto: $('respuesta').value, lindo: $('lindo').value, feo: $('feo').value };
@@ -1068,6 +1183,77 @@ function resumenTexto(desde, hasta, nombre) {
   return partes.join(' ');
 }
 
+/* escala de números enteros para los gráficos */
+function escala(max) {
+  const paso = max <= 4 ? 1 : Math.ceil(max / 4), tope = Math.max(1, Math.ceil(max / paso)) * paso;
+  return { tope, marcas: Array.from({ length: tope / paso + 1 }, (_, i) => i * paso) };
+}
+function barrasMes(vals, actual) {
+  const { tope, marcas } = escala(Math.max(1, ...vals)), X0 = 22, X1 = 306, Y0 = 8, Y1 = 98, an = (X1 - X0) / 12;
+  const y = v => Y1 - v / tope * (Y1 - Y0);
+  return `<svg class="graf" viewBox="0 0 310 116" role="img" aria-label="Días por mes: ${vals.map((v,i) => 'EFMAMJJASOND'[i] + ' ' + v).join(', ')}">`
+    + marcas.map(v => `<line class="g" x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}"/><text x="${X0 - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`).join('')
+    + vals.map((v, i) => { const x = X0 + i * an + 2.5, w = an - 5, h = Y1 - y(v), r = Math.min(4, h);
+        return (v ? `<path class="b${i === actual ? ' act' : ''}" d="M${x} ${Y1}V${y(v) + r}q0 ${-r} ${r} ${-r}h${w - 2*r}q${r} 0 ${r} ${r}V${Y1}z"><title>${v} ${v === 1 ? 'día' : 'días'}</title></path>` : '')
+          + `<text x="${x + w/2}" y="112" text-anchor="middle"${i === actual ? ' style="font-weight:600;fill:var(--ink)"' : ''}>${'EFMAMJJASOND'[i]}</text>`; }).join('') + '</svg>';
+}
+
+/* todos los meses y años juntos */
+const HIST = [['animo','Ánimo'], ['energia','Energía'], ['actividad','Actividades'], ['intimidad','Intimidad']];
+let histVer = 'animo';
+function valoresHist(tipo) {   // [[fecha, número]]
+  if (tipo === 'animo') return Object.keys(db.registrosAnimo).map(k => [k, promedioAnimo(k)]).filter(x => x[1] !== null);
+  if (tipo === 'energia') return Object.keys(db.movimiento).flatMap(k => db.movimiento[k].map(m => [k, Number(m.energia)]));
+  if (tipo === 'actividad') return Object.keys(db.movimiento).flatMap(k => db.movimiento[k].map(() => [k, 1]));
+  return Object.keys(db.intimidad).filter(k => db.intimidad[k].veces > 0).map(k => [k, 1]);
+}
+function pintarHistoria() {
+  chipsSeleccion($('histChips'), HIST.map(x => x[1]), HIST.find(x => x[0] === histVer)[1], false, op => { histVer = HIST.find(x => x[1] === op)[0]; pintarHistoria(); });
+  const txt = $('histTxt'), cont = $('histGraf'), tabla = $('histTabla');
+  tabla.hidden = true; cont.innerHTML = '';
+  if (histVer === 'intimidad' && db.pin && !intimAbierta) {
+    txt.textContent = ''; cont.innerHTML = '<button class="btn ghost small">Desbloquear</button>';
+    cont.firstChild.onclick = async () => { if (await pedirPin()) { intimAbierta = true; pintarStats(); } };
+    return;
+  }
+  const esProm = histVer === 'animo' || histVer === 'energia', vals = valoresHist(histVer), h = hoy();
+  if (!vals.length) { txt.textContent = 'Todavía no hay datos.'; return; }
+  const junta = largo => { const o = {}; vals.forEach(([k, v]) => (o[k.slice(0, largo)] ||= []).push(v)); return o; };
+  const cuenta = a => esProm ? (a ? a.reduce((x,y) => x+y, 0) / a.length : null) : (a ? a.length : 0);
+  const unidad = v => v === null ? 'sin datos' : esProm ? `${num(v)} de 5` : histVer === 'intimidad' ? `${v} ${v === 1 ? 'día' : 'días'}` : `${v} ${v === 1 ? 'actividad' : 'actividades'}`;
+  const porMes = junta(7), claves = Object.keys(porMes).sort(), meses = [];
+  const [a0, m0] = claves[0].split('-').map(Number);
+  for (let d = new Date(a0, m0 - 1, 1); d <= h; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push({ d, v: cuenta(porMes[iso(d).slice(0, 7)]) });
+
+  const { tope, marcas } = esProm ? { tope: 5, marcas: [1,2,3,4,5] } : escala(Math.max(...meses.map(x => x.v))), base = esProm ? 1 : 0;
+  const X0 = 24, X1 = 298, Y0 = 10, Y1 = 130, n = meses.length;
+  const x = i => n === 1 ? (X0 + X1) / 2 : X0 + 6 + i / (n - 1) * (X1 - X0 - 12), y = v => Y1 - (v - base) / (tope - base) * (Y1 - Y0);
+  let linea = '', corta = true;
+  meses.forEach((q, i) => { if (q.v === null) { corta = true; return; } linea += `${corta ? 'M' : 'L'}${x(i).toFixed(1)} ${y(q.v).toFixed(1)}`; corta = false; });
+  // abajo: meses si es poco tiempo, años si es mucho
+  const eje = [];
+  if (n <= 18) { const cada = Math.ceil(n / 6); meses.forEach((q, i) => { if ((n - 1 - i) % cada === 0) eje.push([i, q.d.toLocaleDateString('es-AR', { month:'short' }).replace('.', '') + (n > 12 ? ' ' + String(q.d.getFullYear()).slice(2) : '')]); }); }
+  else { const eneros = meses.map((q, i) => [i, q.d]).filter(q => q[1].getMonth() === 0), cada = Math.ceil(eneros.length / 7); eneros.forEach(([i, d], j) => { if (j % cada === 0) eje.push([i, d.getFullYear()]); }); }
+  const suelto = i => meses[i].v !== null && meses[i-1]?.v == null && meses[i+1]?.v == null;
+  cont.innerHTML = `<svg class="graf" viewBox="0 0 310 150" role="img" aria-label="${HIST.find(q => q[0] === histVer)[1]} mes a mes">`
+    + marcas.map(v => `<line class="g" x1="${X0}" x2="${X1}" y1="${y(v)}" y2="${y(v)}"/><text x="${X0 - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`).join('')
+    + eje.map(([i, t]) => `<text x="${x(i)}" y="146" text-anchor="middle">${t}</text>`).join('')
+    + `<line class="cur" y1="${Y0}" y2="${Y1}"/><path class="l" d="${linea}"/>`
+    + meses.map((q, i) => (n <= 24 && q.v !== null) || suelto(i) ? `<circle class="p" cx="${x(i)}" cy="${y(q.v)}" r="4"/>` : '').join('')
+    + `<circle class="p sel" r="6"/></svg>`;
+  const svg = cont.firstChild, cur = svg.querySelector('.cur'), pto = svg.querySelector('.sel');
+  const marcar = i => {
+    const q = meses[i]; cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i));
+    pto.style.display = q.v === null ? 'none' : ''; if (q.v !== null) { pto.setAttribute('cx', x(i)); pto.setAttribute('cy', y(q.v)); }
+    txt.textContent = `${cap(q.d.toLocaleDateString('es-AR', { month:'long', year:'numeric' }))}: ${unidad(q.v)}`;
+  };
+  const tocar = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 310; marcar(n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((px - X0 - 6) / (X1 - X0 - 12) * (n - 1))))); };
+  svg.onpointerdown = tocar; svg.onpointermove = tocar;
+  marcar(Math.max(0, meses.findLastIndex(q => q.v !== null)));
+
+  const porAnio = junta(4); tabla.hidden = false;
+  tabla.lastElementChild.innerHTML = `<table class="tabla">${Object.keys(porAnio).sort().reverse().map(a => `<tr><td>${a}</td><td>${unidad(cuenta(porAnio[a]))}</td></tr>`).join('')}</table>`;
+}
 function primerAnioDatos() {
   const ks = [db.registrosAnimo, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
@@ -1153,6 +1339,8 @@ function pintarStats() {
   $('pixels').innerHTML = px;
   $('pixLeg').innerHTML = db.moods.filter(x => x.nombre?.trim()).map(x => `<span><i style="background:${x.color}"></i>${esc(x.nombre)}</span>`).join('');
 
+  pintarHistoria();
+
   $('fasesInfo').innerHTML = ['Menstrual','Folicular','Ovulatoria','Lútea','Activas','Placebo'].map(f => {
     const x = FASE_INFO[f];
     return `<details><summary><span class="pt" style="background:${x.c}"></span>${x.nombre}${f === 'Activas' ? ' (con pastilla)' : f === 'Placebo' ? ' (con pastilla)' : ''}</summary><p class="sub">${x.que}</p><p>${x.vos}</p></details>`;
@@ -1165,12 +1353,11 @@ function pintarStats() {
     $('statsAbrir').onclick = async () => { if (await pedirPin()) { intimAbierta = true; pintarStats(); } };
     return;
   }
-  const delAnio = Object.keys(db.intimidad).filter(k => fromIso(k).getFullYear() === y);
+  const delAnio = Object.keys(db.intimidad).filter(k => db.intimidad[k].veces > 0 && fromIso(k).getFullYear() === y);
   const porMes = Array(12).fill(0); delAnio.forEach(k => porMes[fromIso(k).getMonth()]++);
   const mesK = delAnio.filter(k => fromIso(k).getMonth() === m);
   const sumaTipos = ks => { const o = {}; ks.forEach(k => Object.entries(db.intimidad[k].porTipo || {}).forEach(([t, n]) => o[t] = (o[t] || 0) + n)); return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([t,n]) => `${esc(t)} ${n}`).join(' · ') || 'Sin datos'; };
   const dias = n => `${n} ${n === 1 ? 'día' : 'días'}`;
-  const maxMes = Math.max(1, ...porMes);
   box.innerHTML = `<h2>Intimidad</h2>
     <div class="grid2">
       <div class="stat"><p>${cap(nomMes)}</p><p>${dias(mesK.length)}</p></div>
@@ -1179,7 +1366,7 @@ function pintarStats() {
     <h3>${cap(nomMes)}, por tipo</h3><p class="log" style="margin-top:0">${sumaTipos(mesK)}</p>
     <h3>En ${y}, por tipo</h3><p class="log" style="margin-top:0">${sumaTipos(delAnio)}</p>
     <h3>Días por mes</h3>
-    <div style="display:flex;align-items:flex-end;gap:5px;height:80px">${porMes.map((v,i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end"><div style="width:100%;border-radius:6px;background:${i === m ? 'var(--active-strong)' : 'var(--active)'};height:${v / maxMes * 60 + 2}px"></div><span style="font-size:10px;color:var(--soft)">${'EFMAMJJASOND'[i]}</span></div>`).join('')}</div>`;
+    ${barrasMes(porMes, m)}`;
 }
 
 /* ---------- ajustes ---------- */
@@ -1187,7 +1374,7 @@ function pintarAjustes() {
   prepararTema();
   $('cuentaCard').hidden = !(nube && yo);
   if (nube && yo) { $('cuentaMail').textContent = yo.email; estadoSync(); }
-  pintarVinculo();
+  pintarVinculo(); pintarAvisos();
   $('nomYo').value = db.nombres.yo; $('nomEl').value = db.nombres.el; $('nomElTit').textContent = db.nombres.el;
   $('inicioTira').value = db.inicioTira; $('horaAviso').value = db.horaAviso;
   $('durSangrado').value = db.durSangrado; $('avisoEl').value = db.avisoEl; pintarPin();
@@ -1307,7 +1494,7 @@ $('importar').onchange = async e => {
     const datos = JSON.parse(await f.text());
     if (!datos.moods || !datos.tomadas) throw 0;
     if (!await confirmar('Esto reemplaza lo que tenés ahora por lo del archivo. ¿Seguimos?')) { e.target.value = ''; return; }
-    db = Object.assign(structuredClone(DEFAULT), datos); guardar(); pintarAjustes(); toast('Copia recuperada');
+    db = normalizar(datos); guardar(); pintarAjustes(); toast('Copia recuperada');
   } catch { toast('Ese archivo no es una copia de Órbita'); }
   e.target.value = '';
 };
@@ -1334,8 +1521,20 @@ function armarCompartido() {
   if (sh.intimidad) Object.assign(c, { intimidad: db.intimidad, intimTipos: db.intimTipos });
   return c;
 }
+// El servidor no calcula fases: la app le deja escritos los avisos de los próximos meses
+function agendaFases() {
+  const n = Number(db.avisoFase ?? 2), h = hoy(), out = []; if (!n) return out;
+  let antes = faseClave(info(h).fase);
+  for (let i = 1; i <= 120; i++) {
+    const f = faseClave(info(sumar(h, i)).fase);
+    if (f && f !== antes && i >= n) out.push({ dia: iso(sumar(h, i - n)), texto: `${n === 1 ? 'Mañana' : `En ${n} días`} ${db.nombres.yo || 'ella'} empieza ${FASE_INFO[f].aviso}. ${FASE_INFO[f].el}` });
+    antes = f;
+  }
+  return out;
+}
 async function subir() {
   if (!nube || rol !== 'duena' || !navigator.onLine) { estadoSync(); return; }
+  db.avisosFase = agendaFases();
   const ahora = new Date().toISOString();
   const [r1, r2] = await Promise.all([
     nube.from('datos').upsert({ user_id: yo.id, contenido: db, actualizado: ahora }),
@@ -1409,6 +1608,7 @@ $('loginBtn').onclick = async () => {
 async function salir() {
   if (!await confirmar('¿Cerrar sesión en este celu?', 'Cerrar sesión')) return;
   if (rol === 'duena' && localStorage.getItem(PEND())) await subir();
+  await apagarAvisos();
   await nube.auth.signOut();
   localStorage.removeItem('orbita:ultimo');
   yo = null; rol = 'local'; location.reload();
@@ -1454,7 +1654,8 @@ function modoOffline() {
 }
 function entrarComoDuena() {
   document.body.classList.remove('sin-nav');
-  sel = hoy(); ir('inicio'); pintarNotas();
+  sel = hoy(); ir('inicio'); pintarNotas(); renovarAvisos();
+  if (nube && yo && !db.avisosFase) guardar();
 }
 
 /* vínculo (lado de ella) */
@@ -1491,30 +1692,101 @@ async function pintarVinculo() {
 /* notitas (las usan los dos) */
 const RAPIDAS_EL = ['Te quiero', '¿Necesitás mimos?', '¿Te llevo algo rico?', 'Pensando en vos'];
 const RAPIDAS_ELLA = ['Te quiero', 'Necesito mimos', 'Hoy estoy sensible', 'Gracias por acompañarme'];
+let notasVer = 8;   // cuántas se ven; no se borra ninguna
 async function pintarNotas(cont = $('notasBox'), otro = rol === 'pareja' ? duenaId : parejaId, rapidas = rol === 'pareja' ? RAPIDAS_EL : RAPIDAS_ELLA) {
   if (cont === $('notasBox')) $('cardNotas').hidden = !(nube && rol === 'duena' && parejaId);
   if (!nube || !otro || !cont) return;
-  const { data } = await nube.from('notas').select('*').or(`de.eq.${yo.id},para.eq.${yo.id}`).order('creado', { ascending:false }).limit(8);
-  const lista = (data || []).reverse();
-  cont.innerHTML = `<div class="notas">${lista.length ? lista.map(n => `<div class="nota ${n.de === yo.id ? 'mia' : 'suya'}">${esc(n.texto)}<small>${new Date(n.creado).toLocaleString('es-AR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false })}</small></div>`).join('') : '<p class="log" style="margin-top:0">Todavía no hay notitas.</p>'}</div>
+  const { data } = await nube.from('notas').select('*').or(`de.eq.${yo.id},para.eq.${yo.id}`).order('creado', { ascending:false }).limit(notasVer + 1);
+  const hayMas = (data || []).length > notasVer, lista = (data || []).slice(0, notasVer).reverse();
+  const borrador = cont.querySelector('.notaTxt')?.value || '';
+  cont.innerHTML = `${hayMas ? '<button class="enlace notaMas">Ver anteriores</button>' : ''}<div class="notas">${lista.length ? lista.map(n => `<div class="nota ${n.de === yo.id ? 'mia' : 'suya'}">${esc(n.texto)}<small>${new Date(n.creado).toLocaleString('es-AR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false })}</small></div>`).join('') : '<p class="log" style="margin-top:0">Todavía no hay notitas.</p>'}</div>
     <div class="chips" style="margin-top:12px">${rapidas.map(r => `<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px"><input class="notaTxt" placeholder="Escribí algo lindo…" maxlength="500"><button class="btn small notaEnviar">Enviar</button></div>`;
   const enviar = async texto => {
     texto = texto.trim(); if (!texto) return;
     const { error } = await nube.from('notas').insert({ de: yo.id, para: otro, texto });
     if (error) return toast('No se pudo enviar');
-    toast('Notita enviada'); pintarNotas(cont, otro, rapidas);
+    toast('Notita enviada'); if (cont.querySelector('.notaTxt').value.trim() === texto) cont.querySelector('.notaTxt').value = ''; pintarNotas(cont, otro, rapidas);
   };
+  cont.querySelector('.notaTxt').value = borrador;
+  if (hayMas) cont.querySelector('.notaMas').onclick = () => { notasVer += 20; pintarNotas(cont, otro, rapidas); };
   cont.querySelectorAll('[data-r]').forEach(b => b.onclick = () => enviar(b.dataset.r));
   cont.querySelector('.notaEnviar').onclick = () => enviar(cont.querySelector('.notaTxt').value);
   const sinLeer = lista.filter(n => n.para === yo.id && !n.leida).map(n => n.id);
-  if (sinLeer.length) nube.from('notas').update({ leida: true }).in('id', sinLeer);
+  if (sinLeer.length) nube.from('notas').update({ leida: true }).in('id', sinLeer).then(() => {});
 }
+
+/* ---------- notificaciones ---------- */
+const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const instalada = navigator.standalone || ['fullscreen','standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+const hayPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const bytes64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const registroSW = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sin service worker')), 8000))]);
+
+async function suscribir() {
+  const { data: clave, error } = await nube.rpc('clave_avisos');
+  if (error || !clave) throw new Error('servidor');
+  const reg = await registroSW(); let sub = await reg.pushManager.getSubscription();
+  const igual = sub && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) === String(bytes64(clave));
+  if (sub && !igual) { await sub.unsubscribe(); sub = null; }
+  const guardarSub = async () => {
+    sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes64(clave) });
+    const j = sub.toJSON();
+    return nube.from('suscripciones').upsert({ endpoint: j.endpoint, user_id: yo.id, p256dh: j.keys.p256dh, auth: j.keys.auth, zona: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  };
+  let r = await guardarSub();
+  if (r.error) { await sub.unsubscribe(); sub = null; r = await guardarSub(); }   // el celu estaba anotado con otra cuenta
+  if (r.error) throw r.error;
+  localStorage.setItem('orbita:avisos', '1');
+}
+async function activarAvisos() {
+  const permiso = await Notification.requestPermission();
+  if (permiso !== 'granted') { pintarAvisos(); return; }
+  try { await suscribir(); toast('Notificaciones activadas'); }
+  catch (e) { console.warn(e); toast(e.message === 'servidor' ? 'Falta terminar la parte de Supabase' : 'No se pudieron activar. Probá de nuevo'); }
+  pintarAvisos();
+}
+async function apagarAvisos() {
+  if (!hayPush || !localStorage.getItem('orbita:avisos')) return;
+  localStorage.removeItem('orbita:avisos');
+  try {
+    const sub = await (await registroSW()).pushManager.getSubscription();
+    if (sub) { await nube.from('suscripciones').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  } catch (e) { console.warn(e); }
+}
+// al abrir la app, asegurarse de que este celu siga anotado
+function renovarAvisos() {
+  if (nube && yo && hayPush && Notification.permission === 'granted' && localStorage.getItem('orbita:avisos')) suscribir().catch(e => console.warn(e));
+}
+function pintarAvisos() {
+  document.querySelectorAll('.avisosBox').forEach(box => {
+    const activas = hayPush && Notification.permission === 'granted' && localStorage.getItem('orbita:avisos');
+    const que = rol === 'pareja' ? 'Te avisa si llega una notita, si falta marcar la pastilla y antes de cada fase.' : 'Te recuerda la pastilla a la hora que elegiste, si todavía no la marcaste, y te avisa cuando llega una notita.';
+    const p = t => `<p class="note" style="margin-top:0">${t}</p>`;
+    if (!nube || !yo) { box.innerHTML = p('Se activan cuando entrás con tu cuenta.'); return; }
+    if (esIphone && !instalada) { box.innerHTML = p('En iPhone funcionan solo con la app instalada: en Safari tocá Compartir y después «Agregar a inicio». Abrila desde ese ícono y volvé acá.'); return; }
+    if (!hayPush) { box.innerHTML = p('Este navegador no permite notificaciones. En Samsung, abrí Órbita con Chrome; en iPhone hace falta iOS 16.4 o más nuevo.'); return; }
+    if (Notification.permission === 'denied') { box.innerHTML = p('Están bloqueadas en este celu. Mantené apretado el ícono de Órbita, entrá a la información de la app (en iPhone: Ajustes > Notificaciones > Órbita) y permití las notificaciones.'); return; }
+    box.innerHTML = p(que) + (activas
+      ? '<p style="font-size:15px;margin-top:10px"><span class="ok">✓</span> Activadas en este celu</p><div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn small" data-a="probar">Mandar una de prueba</button><button class="btn ghost small" data-a="apagar">Desactivar</button></div>'
+      : '<button class="btn small" data-a="activar" style="margin-top:10px">Activar notificaciones</button>');
+    const en = (a, fn) => { const b = box.querySelector(`[data-a=${a}]`); if (b) b.onclick = fn; };
+    en('activar', activarAvisos);
+    en('apagar', async () => { await apagarAvisos(); pintarAvisos(); toast('Desactivadas en este celu'); });
+    en('probar', async () => { const { error } = await nube.rpc('probar_aviso'); toast(error ? 'No se pudo mandar' : 'Enviada: llega en unos segundos'); });
+  });
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  if (e.data !== 'notita' || !yo) return;
+  if (rol === 'duena') pintarNotas(); else if (rol === 'pareja' && $('notasEl')) pintarNotas($('notasEl'), duenaId, RAPIDAS_EL);
+});
 
 /* vista de él */
 let compartidoRaw = {};
-function entrarComoPareja() { document.body.classList.add('sin-nav'); pantalla('el'); cargarPareja(); }
+function entrarComoPareja() { document.body.classList.add('sin-nav'); pantalla('el'); cargarPareja(); renovarAvisos(); }
 async function cargarPareja() {
+  const escribiendo = document.querySelector('#notasEl .notaTxt');
+  if (escribiendo && (escribiendo.value || document.activeElement === escribiendo)) return;
   const { data, error } = await nube.from('compartido').select('contenido').eq('user_id', duenaId).maybeSingle();
   if (error && !data) { toast('No se pudo actualizar'); }
   compartidoRaw = data?.contenido || {};
@@ -1559,17 +1831,18 @@ function pintarEl() {
   if (sh.diario && db.diario[k]) html += tarjetaDiario(k, db.diario[k], false).outerHTML;
   if (sh.intimidad) {
     const y = h.getFullYear(), m = h.getMonth();
-    const veces = Object.keys(db.intimidad).filter(x => { const d = fromIso(x); return d.getFullYear() === y && d.getMonth() === m; }).length;
+    const veces = Object.keys(db.intimidad).filter(x => { if (!(db.intimidad[x].veces > 0)) return false; const d = fromIso(x); return d.getFullYear() === y && d.getMonth() === m; }).length;
     html += `<div class="card"><h2>Intimidad</h2><p style="font-size:15px">Este mes: ${veces} ${veces === 1 ? 'día' : 'días'}</p></div>`;
   }
   if (!sh.fase && !sh.pastillas && !sh.animo) html += `<div class="card"><p class="sub">${esc(ella)} todavía no compartió nada.</p></div>`;
   html += `<div class="card"><h2>Notitas</h2><div id="notasEl"></div></div>
+    <div class="card"><h2>Notificaciones</h2><div class="avisosBox"></div></div>
     <div class="card"><h2>Apariencia</h2><div class="seg temaSeg"><button data-t="claro">Claro</button><button data-t="oscuro">Oscuro</button><button data-t="auto">Automático</button></div></div>
     <div class="card"><h2>Tu cuenta</h2><p style="font-size:15px">${esc(yo.email)}</p>
     <div class="row" style="margin-top:12px;justify-content:flex-start"><button class="btn ghost small" id="elSalir">Cerrar sesión</button><button class="btn ghost small" id="elDesvincular">Desconectarme</button></div></div>`;
   $('elBody').innerHTML = html;
   pintarNotas($('notasEl'), duenaId, RAPIDAS_EL);
-  prepararTema();
+  prepararTema(); pintarAvisos();
   $('elSalir').onclick = salir;
   $('elDesvincular').onclick = async () => {
     if (!await confirmar(`¿Desconectarte de ${ella}? Vas a dejar de ver lo que comparte.`, 'Desconectarme')) return;

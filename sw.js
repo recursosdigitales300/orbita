@@ -2,7 +2,7 @@
 // Guarda una copia de la app para que abra sin internet.
 // Siempre intenta primero la versión nueva (así los cambios llegan solos).
 
-const CACHE = 'orbita-v4';
+const CACHE = 'orbita-v5';
 const BASE = ['./', './index.html', './config.js', './manifest.json', './iconos/icono-192.png', './iconos/icono-512.png'];
 const EXTERNOS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -29,4 +29,21 @@ self.addEventListener('fetch', e => {
       })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
   );
+});
+
+/* ---------- notificaciones ---------- */
+self.addEventListener('push', e => {
+  let a = {}; try { a = e.data.json(); } catch {}
+  e.waitUntil((async () => {
+    await self.registration.showNotification(a.titulo || 'Órbita', {
+      body: a.texto || '', tag: a.tag, renotify: !!a.tag, lang: 'es',
+      icon: './iconos/icono-192.png', badge: './iconos/insignia-96.png'
+    });
+    if (a.tipo === 'notita') (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('notita'));
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./'); }));
 });
