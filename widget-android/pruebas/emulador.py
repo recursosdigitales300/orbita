@@ -30,7 +30,9 @@ assert 'Todavía no toca' not in v and 'Ya la hice' in v and '1 de 4' in v and '
 tocar('Pagar el seguro'); buscar('2 de 4'); fin = time.time() + 30
 while not marcas() and time.time() < fin: time.sleep(1)
 foto('4-marcada'); print('marcas:', marcas()); assert marcas()[0]['tarea'] == 't2' and marcas()[0]['hecha'] and marcas()[0]['clave'] < marcas()[0]['dia']
-adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(4); foto('5-oscuro')
+adb('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(6)
+if 'Revisar fechas pines' not in arbol(): adb('shell', 'input', 'swipe', '900', '1300', '150', '1300', '250'); time.sleep(2)   # el inicio puede volver a la primera página
+buscar('Revisar fechas pines'); foto('5-oscuro')
 tocar('Pagar el seguro'); buscar('1 de 4'); fin = time.time() + 40
 while len(marcas()) < 2 and time.time() < fin: time.sleep(1)
 print('desmarcada:', marcas()[1:]); assert marcas()[1]['hecha'] is False
