@@ -2,7 +2,7 @@
 # Arma el instalador sin Gradle ni librerías. Uso: armar.sh salida.apk [url de prueba]
 # Firma con $FIRMA_ARCHIVO y $FIRMA_CLAVE; si no están, con una firma de prueba.
 set -euo pipefail
-cd "$(dirname "$0")"; SALIDA=$(realpath -m "$1"); PRUEBA="${2:-}"
+SALIDA=$(realpath -m "$1"); PRUEBA="${2:-}"; cd "$(dirname "$0")"
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[56].* | sort -V | tail -1); JAR=$ANDROID_HOME/platforms/android-35/android.jar
 T=$(mktemp -d); mkdir -p "$T"/{gen/ar/orbita/widget,clases,dex}
 dato(){ sed -nE "s/.*$1: *'([^']+)'.*/\1/p" ../config.js; }
