@@ -23,7 +23,7 @@ def entrar(clave):
 entrar('mala'); buscar('Mail o contraseña incorrectos.'); print('clave mala: bien')
 adb('shell', 'am', 'force-stop', 'ar.orbita.widget'); adb('shell', 'am', 'start', '-n', 'ar.orbita.widget/.Principal')
 entrar('clave-de-prueba'); buscar('Poner el widget en la pantalla'); foto('2-adentro')
-tocar('Poner el widget en la pantalla'); tocar('(?i)add automatically|add to home screen|add|agregar'); time.sleep(2)
+tocar('Poner el widget en la pantalla'); tocar('(?:[Aa]dd automatically|[Aa]dd to home screen|ADD AUTOMATICALLY|Add)'); time.sleep(2)
 adb('shell', 'input', 'keyevent', 'HOME'); time.sleep(2)
 buscar('Revisar fechas pines', seg=40); foto('3-widget'); v = arbol()
 assert 'Todavía no toca' not in v and 'Ya la hice' in v and '1 de 4' in v and 'Del ' in v, v
