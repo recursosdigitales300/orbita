@@ -5,11 +5,11 @@ def adb(*a, bin=False):
     r = subprocess.run(['adb', *a], capture_output=True, timeout=60); return r.stdout if bin else r.stdout.decode(errors='replace') + r.stderr.decode(errors='replace')
 def foto(n): open(f'fotos/{n}.png', 'wb').write(adb('exec-out', 'screencap', '-p', bin=True))
 def arbol(): adb('shell', 'uiautomator', 'dump', '/sdcard/v.xml'); return adb('exec-out', 'cat', '/sdcard/v.xml')
-def buscar(t, seg=25):
+def buscar(t, seg=25, clase=''):
     fin = time.time() + seg
     while time.time() < fin:
         for n in re.findall(r'<node[^>]*>', arbol()):
-            if re.search(rf'(text|content-desc)="{t}"', n):
+            if clase in n and re.search(rf'(text|content-desc)="{t}"', n):
                 a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
                 if c > a and d > b: return (a + c) // 2, (b + d) // 2
         time.sleep(.7)
@@ -19,7 +19,7 @@ def marcas(): return json.load(urllib.request.urlopen('http://localhost:8000/mar
 print(adb('install', '-r', sys.argv[1]))
 adb('shell', 'am', 'start', '-n', 'ar.orbita.widget/.Principal'); buscar('Entrar', seg=60); foto('1-entrar')
 def entrar(clave):
-    tocar('Mail'); adb('shell', 'input', 'text', 'ana@example.com'); tocar('Contraseña'); adb('shell', 'input', 'text', clave); adb('shell', 'input', 'keyevent', '111'); tocar('Entrar')
+    tocar('Mail', clase='EditText'); adb('shell', 'input', 'text', 'ana@example.com'); tocar('Contraseña', clase='EditText'); adb('shell', 'input', 'text', clave); adb('shell', 'input', 'keyevent', '111'); tocar('Entrar')
 entrar('mala'); buscar('Mail o contraseña incorrectos.'); print('clave mala: bien')
 adb('shell', 'am', 'force-stop', 'ar.orbita.widget'); adb('shell', 'am', 'start', '-n', 'ar.orbita.widget/.Principal')
 entrar('clave-de-prueba'); buscar('Poner el widget en la pantalla'); foto('2-adentro')

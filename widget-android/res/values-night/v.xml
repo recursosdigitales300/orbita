@@ -1,2 +1,2 @@
 <resources><color name="papel">#16133A</color><color name="tinta">#EEEDFE</color><color name="suave">#B5AFF0</color><color name="fuerte">#6F66D6</color><color name="ficha">#2E2960</color><color name="mal">#F4C0D1</color>
-<style name="Tema" parent="@android:style/Theme.Material.NoActionBar"><item name="android:statusBarColor">#00000000</item><item name="android:navigationBarColor">#00000000</item><item name="android:colorAccent">#9A93F0</item></style></resources>
+<style name="Tema" parent="@android:style/Theme.Material.NoActionBar"><item name="android:statusBarColor">#00000000</item><item name="android:navigationBarColor">#00000000</item><item name="android:windowBackground">@color/papel</item><item name="android:colorAccent">#9A93F0</item></style></resources>

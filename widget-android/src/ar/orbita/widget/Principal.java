@@ -32,6 +32,7 @@ public class Principal extends Activity {
         ScrollView s = new ScrollView(this);
         s.setBackgroundColor(getColor(R.color.papel)); s.setFillViewport(true);
         caja = new LinearLayout(this); caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(dp(24), dp(28), dp(24), dp(28));   // antes de Android 15 el sistema ya descuenta las barras
         s.addView(caja);
         s.setOnApplyWindowInsetsListener((v, i) -> {
             caja.setPadding(dp(24), i.getSystemWindowInsetTop() + dp(28), dp(24), i.getSystemWindowInsetBottom() + dp(28));
