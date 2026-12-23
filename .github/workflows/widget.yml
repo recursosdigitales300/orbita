@@ -1,0 +1,47 @@
+name: Widget de Android
+on:
+  push:
+    paths: ['widget-android/**', '.github/workflows/widget.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Misma lógica que Órbita
+        run: |
+          node widget-android/pruebas/casos.js /tmp/casos.txt
+          mkdir /tmp/c && javac -encoding UTF-8 -d /tmp/c widget-android/src/ar/orbita/widget/Tarea.java widget-android/pruebas/Comparar.java
+          java -cp /tmp/c ar.orbita.widget.Comparar /tmp/casos.txt
+      - name: Armar
+        env: { FIRMA: '${{ secrets.WIDGET_FIRMA }}', FIRMA_CLAVE: '${{ secrets.WIDGET_FIRMA_CLAVE }}' }
+        run: |
+          mkdir salida
+          [ -d "$ANDROID_HOME/platforms/android-35" ] || (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" > /dev/null)
+          bash widget-android/armar.sh salida/prueba.apk http://10.0.2.2:8000
+          if [ -n "$FIRMA" ]; then echo "$FIRMA" | base64 -d > /tmp/firma.p12; FIRMA_ARCHIVO=/tmp/firma.p12 bash widget-android/armar.sh salida/orbita-widget.apk; rm /tmp/firma.p12; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: instaladores, path: salida }
+  emulador:
+    needs: armar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: instaladores }
+      - name: Probar en un Android emulado
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH" IMG="system-images;android-34;google_apis;x86_64"
+          (yes || true) | sdkmanager "$IMG" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6 > /dev/null
+          python3 widget-android/pruebas/nube.py > /tmp/nube.log 2>&1 &
+          emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > /tmp/emu.log 2>&1 &
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          sleep 10; python3 widget-android/pruebas/emulador.py prueba.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos, path: fotos, if-no-files-found: ignore }

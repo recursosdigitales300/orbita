@@ -1,0 +1,2 @@
+<resources><color name="papel">#F6F1FB</color><color name="tinta">#3C3489</color><color name="suave">#6A62C4</color><color name="fuerte">#6F66D6</color><color name="ficha">#E9E3FA</color><color name="sobre">#FFFFFF</color><color name="mal">#B03060</color>
+<style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">#00000000</item><item name="android:navigationBarColor">#00000000</item><item name="android:windowLightStatusBar">true</item><item name="android:colorAccent">#7F77DD</item></style></resources>

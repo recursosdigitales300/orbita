@@ -1060,30 +1060,36 @@ let editandoTipos = false;
 $('intimLock').onclick = () => { intimAbierta = false; editandoTipos = false; pintarIntim(); };
 
 /* ---------- pendientes ---------- */
-// una vez: { id, texto, dia, hecha }   ·   repetida: { id, texto, dia, repite:[0..6], hasta, hechas:{fecha:true} }
-// cada mes: { id, texto, dia, mes:14, hasta, hechas:{ fecha que tocaba: día en que la hizo } }
+// una vez: { id, texto, dia, hecha }   ·   repetida: { id, texto, dia, repite:[0..6] o mes:14, hasta, hechas:{ fecha que tocaba: día en que la hizo } }
+// (en las semanales viejas, hechas guarda true: la hizo ese mismo día). El widget de Android repite esta lógica en widget-android/…/Tarea.java
 const SEMANA = [1,2,3,4,5,6,0];
 let tarRepite = [], tarModo = 'No';
 const seRepite = t => !!(t.repite?.length || t.mes);
 // el último día que tocaba, hasta k. Si el mes no llega al 29, 30 o 31, es el último día del mes
-function tocabaMes(t, k) {
-  const f = fromIso(k), en = (y, m) => iso(new Date(y, m, Math.min(t.mes, new Date(y, m + 1, 0).getDate())));
-  let o = en(f.getFullYear(), f.getMonth()); if (o > k) { const a = new Date(f.getFullYear(), f.getMonth() - 1, 1); o = en(a.getFullYear(), a.getMonth()); }
+function tocaba(t, k) {
+  const f = fromIso(k); let o;
+  if (t.mes) {
+    const en = (y, m) => iso(new Date(y, m, Math.min(t.mes, new Date(y, m + 1, 0).getDate())));
+    o = en(f.getFullYear(), f.getMonth()); if (o > k) { const a = new Date(f.getFullYear(), f.getMonth() - 1, 1); o = en(a.getFullYear(), a.getMonth()); }
+  } else for (let i = 0; i < 7 && !o; i++) { const d = sumar(f, -i); if (t.repite.includes(d.getDay())) o = iso(d); }
   return o >= t.dia ? o : null;
 }
+const diaHecha = (t, o) => t.hechas?.[o] === true ? o : t.hechas?.[o];
 function tocaTarea(t, k) {
-  if (seRepite(t) && (k < t.dia || (t.hasta && k > t.hasta))) return false;
-  if (t.mes) { const o = tocabaMes(t, k), hecha = o && t.hechas?.[o]; return !o ? false : hecha ? hecha === k : o === k || k === iso(hoy()); }   // sin hacer, queda hasta que la marca
-  if (t.repite?.length) return t.repite.includes(fromIso(k).getDay());
+  if (seRepite(t)) {
+    if (k < t.dia || (t.hasta && k > t.hasta)) return false;
+    const o = tocaba(t, k), hecha = o && diaHecha(t, o);
+    return !o ? false : hecha ? hecha === k : o === k || k === iso(hoy());   // sin hacer, queda hasta que la marca o vuelve a tocar
+  }
   if (t.hecha) return t.hecha === k;
   return t.dia === k || (k === iso(hoy()) && t.dia < k);   // lo que quedó sin hacer pasa a hoy
 }
-const tareaHecha = (t, k) => t.mes ? t.hechas?.[tocabaMes(t, k)] === k : t.repite?.length ? !!t.hechas?.[k] : t.hecha === k;
+const tareaHecha = (t, k) => seRepite(t) ? diaHecha(t, tocaba(t, k)) === k : t.hecha === k;
 const textoRepite = t => t.mes ? `Los ${t.mes} de cada mes` : t.repite.length === 7 ? 'Todos los días' : SEMANA.filter(d => t.repite.includes(d)).map(d => DOW[d]).join(', ');
 function proximaVez(t) {   // después de hoy
   for (let i = 1; i <= 400; i++) {
     const k = iso(sumar(hoy(), i)); if (t.hasta && k > t.hasta) return null;
-    if (k >= t.dia && (t.mes ? tocabaMes(t, k) === k : t.repite.includes(fromIso(k).getDay()))) return k;
+    if (k >= t.dia && tocaba(t, k) === k) return k;
   }
   return null;
 }
@@ -1094,7 +1100,7 @@ function filaTarea(t, k, meta) {
   const [chk, txt, del] = row.children;
   chk.setAttribute('aria-label', t.texto); txt.firstChild.textContent = t.texto;
   chk.onclick = () => {
-    if (seRepite(t)) { t.hechas ||= {}; const o = t.mes ? tocabaMes(t, k) : k; if (hecha) delete t.hechas[o]; else t.hechas[o] = t.mes ? k : true; }
+    if (seRepite(t)) { t.hechas ||= {}; const o = tocaba(t, k); if (hecha) delete t.hechas[o]; else t.hechas[o] = k; }
     else if (hecha) delete t.hecha; else t.hecha = k;
     guardar(); pintarTareas();
   };
@@ -1143,7 +1149,7 @@ function pintarTareas() {
   if (!lista.length) cont.innerHTML = `<p class="log" style="margin-top:4px">${esHoy() ? 'No tenés nada pendiente para hoy.' : 'No hay nada anotado este día.'}</p>`;
   const sinHacer = lista.filter(t => !tareaHecha(t, k));
   lista.forEach(t => {
-    const era = t.mes ? tocabaMes(t, k) : t.dia, quedo = !t.repite?.length && !tareaHecha(t, k) && era < k ? 'Quedó del ' + fmtCorto(fromIso(era)).toLowerCase() : '';
+    const era = seRepite(t) ? tocaba(t, k) : t.dia, quedo = !tareaHecha(t, k) && era < k ? 'Quedó del ' + fmtCorto(fromIso(era)).toLowerCase() : '';
     const f = filaTarea(t, k, [seRepite(t) && textoRepite(t), quedo].filter(Boolean).join(' · '));
     if (sinHacer.length > 1 && sinHacer.includes(t)) ponerAsa(f, t);
     cont.appendChild(f);
@@ -1175,7 +1181,7 @@ function pintarSemana() {
   $('tarDiaTit').textContent = tarModo === 'No' ? '¿Qué día?' : 'Desde qué día'; pintarMesTxt();
 }
 const diaDelMes = () => { const n = +$('tarMesDia').value; return Number.isInteger(n) && n >= 1 && n <= 31 ? n : 0; };
-function primeraDelMes(desde, mes) { for (let i = 0; i < 62; i++) { const k = iso(sumar(fromIso(desde), i)); if (tocabaMes({ mes, dia: desde }, k) === k) return k; } }
+function primeraDelMes(desde, mes) { for (let i = 0; i < 62; i++) { const k = iso(sumar(fromIso(desde), i)); if (tocaba({ mes, dia: desde }, k) === k) return k; } }
 function pintarMesTxt() { const n = diaDelMes(); $('tarMesTxt').textContent = !n ? 'Poné un número del 1 al 31.' : `La primera: ${fmtLargo(fromIso(primeraDelMes($('tarDia').value || K(), n))).toLowerCase()}.${n > 28 ? ' En los meses más cortos, sale el último día.' : ''}`; }
 $('tarMesDia').oninput = $('tarDia').onchange = pintarMesTxt;
 const reiniciarOpc = () => { tarRepite = []; tarModo = 'No'; $('tarOpc').hidden = true; $('tarMas').textContent = 'Elegir otro día o repetir'; };
@@ -2068,6 +2074,21 @@ async function bajar() {
   else { ultimaSync = new Date(); estadoSync(); }
   return false;
 }
+// lo que marcó en el widget de Android llega por una tabla aparte: así el widget nunca escribe sobre sus datos
+async function traerMarcas() {
+  if (!nube || !yo || rol !== 'duena' || !navigator.onLine) return;
+  const { data, error } = await nube.from('marcas_widget').select('*').order('id');
+  if (error || !data?.length) return;
+  const cl = CLAVE + ':marcas', vista = +localStorage.getItem(cl) || 0, nuevas = data.filter(m => m.id > vista);
+  nuevas.forEach(m => {
+    const t = db.tareas.find(x => x.id === m.tarea); if (!t) return;
+    if (seRepite(t)) { t.hechas ||= {}; if (m.hecha) t.hechas[m.clave] = m.dia; else delete t.hechas[m.clave]; }
+    else if (m.hecha) t.hecha = m.dia; else delete t.hecha;
+  });
+  if (nuevas.length) { guardar(); localStorage.setItem(cl, data[data.length - 1].id); pintarTareas(); }
+  clearTimeout(syncTimer); await subir();
+  if (!localStorage.getItem(PEND())) await nube.from('marcas_widget').delete().in('id', data.map(m => m.id));
+}
 function estadoSync(err) {
   const el = $('syncTxt'); if (!el) return;
   if (err === 'error') { el.innerHTML = '<span class="mal">No se pudo guardar en la nube. Se reintenta solo.</span>'; return; }
@@ -2077,7 +2098,7 @@ function estadoSync(err) {
 window.addEventListener('online', () => { if (localStorage.getItem(PEND())) subir(); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !nube || !yo) return;
-  if (rol === 'duena') { if (await bajar()) repintar(); pintarNotas(); }
+  if (rol === 'duena') { if (await bajar()) repintar(); pintarNotas(); traerMarcas(); }
   if (rol === 'pareja') cargarPareja();
 });
 setInterval(() => { if (document.visibilityState === 'visible' && rol === 'pareja') cargarPareja(); }, 60000);
@@ -2158,7 +2179,7 @@ async function arrancarSesion(user) {
   const { data: fila } = await nube.from('datos').select('user_id').eq('user_id', yo.id).maybeSingle();
   if (!fila && !localStorage.getItem(CLAVE)) { pantalla('bienvenida'); return; }
   rol = 'duena'; localStorage.setItem('orbita:rol', 'duena'); cargarLocal();
-  await bajar(); entrarComoDuena();
+  await bajar(); entrarComoDuena(); traerMarcas();
 }
 function modoOffline() {
   const ultimo = localStorage.getItem('orbita:ultimo');

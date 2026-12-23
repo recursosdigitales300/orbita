@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/fondo" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/fondo" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingTop="6dp" android:paddingBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:paddingStart="18dp" android:paddingEnd="6dp">
+      <LinearLayout android:id="@+id/cabeza" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical">
+        <TextView android:id="@+id/titulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pendientes" android:textSize="17sp" android:textStyle="bold" android:maxLines="1" android:textColor="#3C3489"/>
+        <TextView android:id="@+id/cuenta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textSize="13sp" android:maxLines="1" android:textColor="#6A62C4"/>
+      </LinearLayout>
+      <ImageView android:id="@+id/actualizar" android:layout_width="44dp" android:layout_height="44dp" android:padding="12dp" android:src="@drawable/actualizar" android:contentDescription="Actualizar"/>
+      <ImageView android:id="@+id/mas" android:layout_width="44dp" android:layout_height="44dp" android:padding="9dp" android:src="@drawable/mas" android:contentDescription="Agregar un pendiente"/>
+    </LinearLayout>
+    <ListView android:id="@+id/lista" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:listSelector="@android:color/transparent"/>
+    <TextView android:id="@+id/vacio" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="18dp" android:textSize="15sp" android:textColor="#6A62C4" android:text="Tus pendientes de Órbita"/>
+  </LinearLayout>
+</FrameLayout>
