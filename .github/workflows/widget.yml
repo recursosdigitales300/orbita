@@ -35,12 +35,14 @@ jobs:
       - name: Probar en un Android emulado
         run: |
           sudo chmod 666 /dev/kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH" IMG="system-images;android-34;google_apis;x86_64"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH" IMG="system-images;android-34;google_apis;x86_64" ANDROID_AVD_HOME="$HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | sdkmanager "$IMG" emulator platform-tools > /dev/null
-          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6 > /dev/null
+          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6 | tail -2; emulator -list-avds
           python3 widget-android/pruebas/nube.py > /tmp/nube.log 2>&1 &
           emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > /tmp/emu.log 2>&1 &
-          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          sleep 8; kill -0 $! || { cat /tmp/emu.log; exit 1; }
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 /tmp/emu.log; exit 1; }
           sleep 10; python3 widget-android/pruebas/emulador.py prueba.apk
       - if: always()
         uses: actions/upload-artifact@v4
