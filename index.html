@@ -172,6 +172,11 @@ nav button.on{color:var(--marca)}
 .pleg.cerrada>:first-child{margin-bottom:-16px;padding-bottom:16px}
 .pleg.cerrada>:first-child::after{transform:rotate(45deg);top:19px}
 .pleg.cerrada>:not(:first-child),.pleg.cerrada>:first-child .btn{display:none!important}
+.oculta{display:none!important}
+.chip.gen{display:inline-flex;align-items:center;gap:7px}.chip.gen i{width:12px;height:12px;border-radius:50%;flex:none}.chip.gen.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--active-strong);font-weight:600}
+.leer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.65;margin-top:10px}
+.secfila{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep);font-size:15px}.secfila label{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;font-size:15px;color:var(--ink)}
+.secfila input{width:44px;height:24px;accent-color:var(--active-strong);flex:none}.secfila.no span{opacity:.55}
 .plegTodo{display:block;margin:12px 4px -6px auto}
 .card .card{background:none;padding:14px 0;margin:0;border-radius:0;border-bottom:1px solid var(--sep)}.card .card:last-child{border-bottom:none;padding-bottom:0}
 .btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
@@ -193,9 +198,9 @@ nav button.on{color:var(--marca)}
 @media (prefers-reduced-motion:reduce){#dorMic.on,#anioCont{animation:none}}
 .tarea{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep)}
 .tarea .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--active);background:var(--card);color:#fff;flex:none;font-size:14px;font-weight:600;line-height:1;padding:0;position:relative}
-.tarea .asa{flex:none;width:22px;height:34px;margin:-4px 0 -4px -6px;padding:0;background:none;border:none;color:var(--nav-ico);touch-action:none;cursor:grab;position:relative}
-.tarea .asa::after{content:"";position:absolute;inset:-6px -4px}.tarea .asa svg{width:14px;height:20px;display:block;margin:auto}
-.tarea.mueve{position:relative;z-index:2;background:var(--card);box-shadow:0 6px 18px rgba(44,36,112,.22);border-radius:14px;border-color:transparent}
+.asa{flex:none;width:22px;height:34px;margin:-4px 0 -4px -6px;padding:0;background:none;border:none;color:var(--nav-ico);touch-action:none;cursor:grab;position:relative}
+.asa::after{content:"";position:absolute;inset:-6px -4px}.asa svg{width:14px;height:20px;display:block;margin:auto}
+.mueve{position:relative;z-index:2;background:var(--card);box-shadow:0 6px 18px rgba(44,36,112,.22);border-radius:14px;border-color:transparent}
 .tarea .chk::after{content:"";position:absolute;inset:-10px}
 .tarea .chk.on{background:var(--active-strong);border-color:var(--active-strong)}
 .tarea .txt{flex:1;min-width:0;background:none;border:none;text-align:left;color:var(--ink);font-size:15px;font-weight:500;padding:0;overflow-wrap:anywhere}
@@ -288,10 +293,12 @@ nav button.on{color:var(--marca)}
   <h1 id="hola"></h1>
   <p class="sub" id="estado"></p>
 
-  <svg class="wheel" viewBox="0 0 240 240" id="wheel" role="img" aria-label="Rueda del ciclo"></svg>
-  <div class="legend" id="wheelLegend" style="justify-content:center"></div>
+  <div class="card" id="cardEtapa" hidden><p style="font-size:15px;line-height:1.5" id="etapaTxt"></p>
+    <div class="row" style="margin-top:12px;justify-content:flex-start;gap:8px"><button class="btn small" id="etapaNo">No, nunca</button><button class="btn ghost small" id="etapaSi">Sí, la tomaba</button></div></div>
+  <div data-sec="rueda"><svg class="wheel" viewBox="0 0 240 240" id="wheel" role="img" aria-label="Rueda del ciclo"></svg>
+  <div class="legend" id="wheelLegend" style="justify-content:center"></div></div>
 
-  <div class="card" id="cardFase">
+  <div class="card" id="cardFase" data-sec="cardFase">
     <div class="row" style="justify-content:flex-start"><span class="pt" id="fasePunto"></span><h2 id="faseTit" style="margin:0"></h2></div>
     <p class="note" id="faseQue"></p>
     <h3>Cómo te puede afectar</h3>
@@ -299,7 +306,7 @@ nav button.on{color:var(--marca)}
     <p class="note">Es información general: cada cuerpo es distinto, y tus registros te van a mostrar tu propio patrón.</p>
   </div>
 
-  <div class="card" id="cardPastilla">
+  <div class="card" id="cardPastilla" data-sec="cardPastilla">
     <div class="row"><h2 style="margin:0">Pastilla</h2><span id="pillStatus" class="sub"></span></div>
     <div class="strip" id="strip"></div>
     <div class="legend"><span style="--c:var(--active)">Activas (1 a 21)</span><span style="--c:var(--placebo)">Placebo (22 a 28)</span></div>
@@ -309,13 +316,13 @@ nav button.on{color:var(--marca)}
     </div>
   </div>
 
-  <div class="card" id="cardPeriodo">
+  <div class="card" id="cardPeriodo" data-sec="cardPeriodo">
     <div class="row"><h2 style="margin:0">Período</h2><span class="sub" id="periodoDia"></span></div>
     <p id="periodoTxt" style="font-size:15px;line-height:1.5;margin-top:4px"></p>
     <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn small" id="periodoBtn"></button><button class="btn ghost small" id="periodoDes">Deshacer</button></div>
   </div>
 
-  <div class="card" id="cardTareas">
+  <div class="card" id="cardTareas" data-sec="cardTareas">
     <div class="row"><h2 style="margin:0">Pendientes</h2><span class="sub" id="tarCuenta"></span></div>
     <div id="tarLista" style="margin-top:6px"></div>
     <div class="row" style="margin-top:12px"><input id="tarTxt" type="text" maxlength="200" placeholder="Anotá algo para hacer…" enterkeyhint="done"><button class="btn small" id="tarAdd">Agregar</button></div>
@@ -329,9 +336,9 @@ nav button.on{color:var(--marca)}
     <details id="tarProx" hidden><summary></summary><div></div></details>
   </div>
 
-  <div class="card" id="cardNotas" hidden><h2>Notitas</h2><div id="notasBox"></div></div>
+  <div class="card" id="cardNotas" data-sec="cardNotas" hidden><h2>Notitas</h2><div id="notasBox"></div></div>
 
-  <div class="card">
+  <div class="card" data-sec="animo">
     <h2>¿Cómo estás?</h2>
     <p class="sub">Tocá todas las que sientas, las veces que quieras.</p>
     <div class="chips" id="chips"></div>
@@ -341,9 +348,12 @@ nav button.on{color:var(--marca)}
       <svg viewBox="0 0 24 24" fill="none" stroke="#EF9F27" stroke-width="2" stroke-linecap="round" aria-label="Mejor"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r=".6" fill="#EF9F27"/><circle cx="15.5" cy="10" r=".6" fill="#EF9F27"/><path d="M8 14.5c2 2.4 6 2.4 8 0"/></svg>
     </div>
     <div class="log" id="moodlog"></div>
+    <h3 id="genTit"></h3>
+    <div class="chips" id="genChips" style="margin-top:0"></div>
+    <p class="note" id="genNota"></p>
   </div>
 
-  <div class="card">
+  <div class="card" data-sec="cuerpo">
     <h2>Cuerpo</h2>
     <h3 style="margin-top:0">Sangrado</h3>
     <div class="chips" id="sangrado"></div>
@@ -352,7 +362,7 @@ nav button.on{color:var(--marca)}
     <p class="note">Si marcaste algo por error, tocalo de nuevo y se desmarca.</p>
   </div>
 
-  <div class="card">
+  <div class="card" data-sec="movimiento">
     <h2>Movimiento</h2>
     <div id="movLog"></div>
     <div class="chips" id="movTipos"></div>
@@ -363,12 +373,16 @@ nav button.on{color:var(--marca)}
     <button class="btn small" id="movAdd" style="margin-top:12px">Anotar actividad</button>
   </div>
 
-  <div class="card" id="cardIntim">
+  <div class="card" id="cardIntim" data-sec="cardIntim">
     <div class="row"><h2 style="margin:0">Intimidad</h2><button class="btn ghost small" id="intimLock" hidden>Bloquear</button></div>
     <div id="intimBody"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="diaSuenos" data-sec="diaSuenos"><h2>Sueños</h2>
+    <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn small" id="diaSuHablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Contarlo hablando</button><button class="btn ghost small" id="diaSuEscribir">Escribirlo</button></div><div id="diaSuLista" style="margin-top:6px"></div></div>
+  <div class="card" id="diaLlantos" data-sec="diaLlantos"><h2>Llantos</h2><button class="btn small" id="diaLlNuevo">Anotar un llanto</button><div id="diaLlLista" style="margin-top:6px"></div></div>
+
+  <div class="card" data-sec="frase">
     <h2>Tu día en una frase</h2>
     <label for="lindo">Lo más lindo del día</label>
     <input id="lindo" type="text" maxlength="200" placeholder="Algo que te hizo bien…">
@@ -376,7 +390,7 @@ nav button.on{color:var(--marca)}
     <input id="feo" type="text" maxlength="200" placeholder="Algo que te pesó…">
   </div>
 
-  <div class="card">
+  <div class="card" data-sec="pregunta">
     <h2>Pregunta del día</h2>
     <p id="pregunta" style="font-size:16px;line-height:1.5"></p>
     <textarea id="respuesta" placeholder="Escribí lo que te salga…" style="margin-top:10px"></textarea>
@@ -394,11 +408,11 @@ nav button.on{color:var(--marca)}
     <div class="legend" id="calLegend"></div>
     <p class="note">Tocá un día para ver, completar o borrar lo que anotaste. El puntito es una pastilla marcada y el borde rosa, un día con sangrado. El borde punteado es una estimación según lo que anotaste: cuanto más lejos el mes, menos exacta.</p>
   </div>
-  <div class="card">
+  <div class="card" data-sec="proximas">
     <h2>Próximas fechas</h2>
     <div id="prediccion"></div>
   </div>
-  <div class="card">
+  <div class="card" data-sec="periodos">
     <h2>Tus períodos</h2>
     <p class="note" style="margin-top:0">Cargá acá los ciclos que tenés anotados. Con pastilla, cuenta el primer día del sangrado del placebo. Sin pastilla, el primer día del período.</p>
     <div class="row" style="margin-top:4px">
@@ -414,13 +428,13 @@ nav button.on{color:var(--marca)}
 <!-- DIARIO -->
 <section class="screen" id="s-diario">
   <h1>Diario</h1>
-  <p class="sub">Tus sueños, tus llantos y lo que escribís cada día. Los sueños y los llantos los ves solo vos.</p>
-  <div class="card" id="cardSuenos"><h2>Sueños</h2>
+  <p class="sub">Todo lo que anotaste, para leerlo cuando quieras. Los sueños y los llantos los ves solo vos.</p>
+  <div class="card" id="cardSuenos" data-sec="cardSuenos"><h2>Sueños</h2>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn small" id="suHablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Contarlo hablando</button><button class="btn ghost small" id="suEscribir">Escribirlo</button></div>
     <p class="note" id="suNota"></p><div id="suLista"></div><button class="enlace" id="suMas"></button></div>
-  <div class="card" id="cardLlantos"><h2>Llantos</h2>
+  <div class="card" id="cardLlantos" data-sec="cardLlantos"><h2>Llantos</h2>
     <button class="btn small" id="llNuevo">Anotar un llanto</button><div id="llLista" style="margin-top:8px"></div><button class="enlace" id="llMas"></button></div>
-  <div class="card" id="cardDias"><h2>Tus días</h2><div id="diarioLista"></div></div>
+  <div class="card" id="cardDias" data-sec="cardDias"><h2>Tus días</h2><div id="diarioLista"></div><button class="enlace" id="diarioMas"></button></div>
 </section>
 
 <!-- ESTADÍSTICAS -->
@@ -432,20 +446,21 @@ nav button.on{color:var(--marca)}
     <div class="seg" id="alcSeg" style="margin-top:10px"><button data-a="mes"></button><button data-a="anio"></button></div>
     <button class="btn" id="anioVer" style="width:100%;margin-top:12px"></button>
   </div>
-  <div class="card"><h2>En pocas palabras</h2><p class="resumen" id="resTxt"></p></div>
-  <div class="card"><h2 id="mesResumenTit">Tu mes</h2><div class="grid2" id="mesResumen"></div></div>
-  <div class="card"><h2>Ánimo por fase</h2><div class="bars" id="animoFase"></div></div>
-  <div class="card"><h2>Energía por fase</h2><div class="bars" id="energiaFase"></div></div>
-  <div class="card"><h2>Síntomas por fase</h2><div id="sintFase" class="log" style="margin-top:0"></div></div>
-  <div class="card"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el color del ánimo que más se parece a tu promedio de ese día: cuanto más clarito, mejor.</p><div class="pixels" id="pixels"></div><div class="pixleg" id="pixLeg"></div></div>
-  <div class="card"><h2>Tu historia</h2><p class="note" style="margin-top:0">Todos tus meses y años juntos. Tocá la línea para ver cada mes.</p>
+  <div class="card" data-sec="resumen"><h2>En pocas palabras</h2><p class="resumen" id="resTxt"></p></div>
+  <div class="card" data-sec="mes"><h2 id="mesResumenTit">Tu mes</h2><div class="grid2" id="mesResumen"></div></div>
+  <div class="card" data-sec="animoFase"><h2>Ánimo por fase</h2><div id="animoFase"></div></div>
+  <div class="card" data-sec="energiaFase"><h2>Energía por fase</h2><div id="energiaFase"></div></div>
+  <div class="card" data-sec="sintFase"><h2>Síntomas por fase</h2><div id="sintFase" class="log" style="margin-top:0"></div></div>
+  <div class="card" data-sec="llantosFase"><h2>Llantos por fase</h2><div id="llantosFase"></div></div>
+  <div class="card" data-sec="pixeles"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el ánimo general que elegiste ese día. Si no elegiste, va el más parecido a tu promedio. Cuanto más clarito, mejor.</p><div class="pixels" id="pixels"></div><div class="pixleg" id="pixLeg"></div></div>
+  <div class="card" data-sec="historia"><h2>Tu historia</h2><p class="note" style="margin-top:0">Todos tus meses y años juntos. Tocá la línea para ver cada mes.</p>
     <div class="chips" id="histChips"></div><p id="histTxt" style="font-size:15px;font-weight:600;margin-top:12px"></p><div id="histGraf"></div>
     <details id="histTabla"><summary>Ver año por año</summary><div></div></details></div>
-  <div class="card" id="cardStSuenos"><h2>Tus sueños</h2><div id="stSuenos"></div></div>
-  <div class="card" id="cardStLlantos"><h2>Tus llantos</h2><div id="stLlantos"></div></div>
-  <div class="card" id="cardVida"><h2>Tu ciclo en números</h2><p class="note" style="margin-top:0">Todo desde la primera vez que anotaste, sin importar el mes que elegiste arriba.</p><div id="vidaBox"></div></div>
-  <div class="card"><h2>Las fases</h2><p class="note" style="margin-top:0">Tocá una para leer qué pasa y cómo te puede afectar.</p><div id="fasesInfo"></div></div>
-  <div class="card" id="intimStats"></div>
+  <div class="card" id="cardStSuenos" data-sec="cardStSuenos"><h2>Tus sueños</h2><div id="stSuenos"></div></div>
+  <div class="card" id="cardStLlantos" data-sec="cardStLlantos"><h2>Tus llantos</h2><div id="stLlantos"></div></div>
+  <div class="card" id="cardVida" data-sec="cardVida"><h2>Tu ciclo en números</h2><p class="note" style="margin-top:0">Todo desde la primera vez que anotaste, sin importar el mes que elegiste arriba.</p><div id="vidaBox"></div></div>
+  <div class="card" data-sec="fases"><h2>Las fases</h2><p class="note" style="margin-top:0">Tocá una para leer qué pasa y cómo te puede afectar.</p><div id="fasesInfo"></div></div>
+  <div class="card" id="intimStats" data-sec="intimStats"></div>
 </section>
 
 <!-- AJUSTES -->
@@ -461,6 +476,13 @@ nav button.on{color:var(--marca)}
     <h2>Apariencia</h2>
     <div class="seg temaSeg"><button data-t="claro">Claro</button><button data-t="oscuro">Oscuro</button><button data-t="auto">Automático</button></div>
     <p class="note">Automático sigue el modo claro u oscuro de tu celu.</p>
+  </div>
+  <div class="card" id="cardSecciones">
+    <h2>Secciones</h2>
+    <p class="note" style="margin-top:0">Apagá las que no uses y arrastrá los puntitos para ordenarlas. Ocultar una sección no borra lo que anotaste.</p>
+    <div class="seg" id="secSeg" style="margin-top:10px"></div>
+    <div id="secLista" style="margin-top:6px"></div>
+    <button class="enlace" id="secReset">Volver a como venían</button>
   </div>
   <div class="card">
     <h2>Nombres</h2>
@@ -581,13 +603,15 @@ const DEFAULT = {
     { id:'m5', nombre:'Irritable',   color:'#F5C4B3', valor:2 },
     { id:'m6', nombre:'Triste',      color:'#B5D4F4', valor:1 }
   ],
-  registrosAnimo: {}, diario: {}, cuerpo: {}, movimiento: {}, intimidad: {},
+  registrosAnimo: {}, animoDia: {}, diario: {},   // animoDia: el ánimo que elige como general del día
+  cuerpo: {}, movimiento: {}, intimidad: {},
   intimTipos: ['Vaginal', 'Oral', 'Anal', 'Manual', 'Con juguetes'],
   periodos: [],
   etapas: [{ desde:null, hasta:null }],
   tareas: [],
   suenos: [],    // { id, dia, texto, tipo, temas:[], personas:[], revisar }
   llantos: [],   // { id, dia, motivo, tipo, con:[], fuerza:1..3, bobo }
+  secciones: { orden: {}, ocultas: [] },   // ocultas: 'pantalla:sección'
   sinSangrado: [],   // semanas de placebo en las que no vino (día en que empezó cada una)
   compartir: { fase:true, pastillas:true, animo:false, sintomas:false, movimiento:false, diario:false, intimidad:false },
   avisoEl: '11:00',
@@ -818,7 +842,6 @@ function prediccion(hasta = sumar(hoy(), 400)) {
   return { futuros, atraso, esperado };
 }
 const FASES_P = ['Semana 1','Semana 2','Semana 3','Placebo'], FASES_N = ['Menstrual','Folicular','Ovulatoria','Lútea'];
-const FASES = () => db.modo === 'pastilla' ? FASES_P : FASES_N;
 
 /* ---------- dibujos ---------- */
 function ruedaSVG(inf) {
@@ -886,11 +909,20 @@ function pintarDia() {
     $('placeboHoy').textContent = esHoy() ? 'Empecé la caja hoy' : 'Empecé la caja este día';
   }
 
-  pintarPeriodo(); pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim();
+  pintarEtapaDuda(); pintarPeriodo(); pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim(); pintarRegistrosDia();
   $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
   $('respuesta').value = db.diario[k]?.texto || '';
   $('lindo').value = db.diario[k]?.lindo || '';
   $('feo').value = db.diario[k]?.feo || '';
+}
+
+// la app arranca con una etapa de pastilla puesta. Si pasó a «Sin pastilla» y nunca marcó una, puede no ser real: se pregunta una vez
+function pintarEtapaDuda() {
+  const e = !db.etapaVista && !Object.keys(db.tomadas).length && db.etapas.find(x => !x.desde && x.hasta);
+  $('cardEtapa').hidden = !e; if (!e) return;
+  $('etapaTxt').textContent = `¿Tomabas la pastilla anticonceptiva antes del ${fmtLargo(sumar(fromIso(e.hasta), 1)).toLowerCase()}? Es para calcular bien tus fases.`;
+  $('etapaNo').onclick = () => { db.etapas = db.etapas.filter(x => x !== e); db.etapaVista = 1; guardar(); pintarDia(); toast('Listo, tus fases ya se calculan sin pastilla'); };
+  $('etapaSi').onclick = () => { db.etapaVista = 1; guardar(); pintarDia(); };
 }
 
 $('diaAnt').onclick = () => { sel = sumar(sel, -1); pintarDia(); };
@@ -913,7 +945,25 @@ function promedioAnimo(k) {
   const vals = (db.registrosAnimo[k] || []).map(r => db.moods.find(m => m.id === r.id)).filter(Boolean);
   return vals.length ? vals.reduce((s,m)=>s+Number(m.valor),0) / vals.length : null;
 }
+const generalDe = k => db.moods.find(m => m.id === db.animoDia[k]);
+function parecidoAlPromedio(k) {
+  const ms = (db.registrosAnimo[k] || []).map(r => db.moods.find(m => m.id === r.id)).filter(Boolean), avg = promedioAnimo(k);
+  return ms.length ? ms.reduce((a,b) => Math.abs(b.valor - avg) < Math.abs(a.valor - avg) ? b : a) : null;
+}
+function pintarGeneral() {
+  const k = K(), g = generalDe(k), sug = parecidoAlPromedio(k), cont = $('genChips'); cont.innerHTML = '';
+  $('genTit').textContent = esHoy() ? '¿Cómo es tu día en general?' : '¿Cómo fue ese día en general?';
+  db.moods.filter(m => m.nombre?.trim()).forEach(m => {
+    const b = document.createElement('button'), on = g === m; b.className = 'chip gen' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on);
+    b.innerHTML = `<i style="background:${m.color}"></i>${esc(m.nombre)}`;
+    b.onclick = () => { if (on) delete db.animoDia[k]; else db.animoDia[k] = m.id; guardar(); pintarGeneral(); };
+    cont.appendChild(b);
+  });
+  $('genNota').textContent = g ? 'Este es el color que va a tu año en píxeles. El promedio sigue saliendo de todo lo que anotás arriba.'
+    : sug ? `Elegí uno para tu año en píxeles. Si no elegís, va «${sug.nombre}», el más parecido a tu promedio.` : 'Elegí uno para tu año en píxeles. No cambia el promedio.';
+}
 function pintarAnimo() {
+  pintarGeneral();
   const k = K(), regs = db.registrosAnimo[k] || [];
   const chips = $('chips'); chips.innerHTML = '';
   db.moods.filter(m => m.nombre?.trim()).forEach(m => {
@@ -1115,8 +1165,8 @@ function filaTarea(t, k, meta) {
   return row;
 }
 // arrastrar para ordenar. Se corren las otras filas y no la que tiene el dedo, así no se corta el arrastre
-function ponerAsa(fila, t) {
-  const asa = document.createElement('button'); asa.className = 'asa'; asa.setAttribute('aria-label', `Mover «${t.texto}»`); fila.dataset.t = t.id; fila.tarea = t;
+function ponerAsa(fila, nombre, soltar) {
+  const asa = document.createElement('button'); asa.className = 'asa'; asa.setAttribute('aria-label', `Mover «${nombre}»`); fila.dataset.t = 1;
   asa.innerHTML = '<svg viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
   fila.prepend(asa);
   const vecina = d => { const v = d > 0 ? fila.nextElementSibling : fila.previousElementSibling; return v?.dataset.t ? v : null; };
@@ -1128,11 +1178,11 @@ function ponerAsa(fila, t) {
       while (dy < 0 && (v = vecina(-1)) && -dy > v.offsetHeight / 2) { fila.after(v); y0 -= v.offsetHeight; dy += v.offsetHeight; }
       fila.style.transform = `translateY(${dy}px)`;
     };
-    asa.onpointerup = asa.onpointercancel = () => { asa.onpointermove = asa.onpointerup = asa.onpointercancel = null; guardarOrden(); };
+    asa.onpointerup = asa.onpointercancel = () => { asa.onpointermove = asa.onpointerup = asa.onpointercancel = null; soltar(); };
   };
   asa.onkeydown = e => {
-    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, v = d && vecina(d); if (!d) return; e.preventDefault(); if (!v) return;
-    d > 0 ? fila.before(v) : fila.after(v); guardarOrden(); [...document.querySelectorAll('#tarLista [data-t]')].find(f => f.tarea === t)?.querySelector('.asa').focus();
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, v = d && vecina(d), cont = fila.parentElement; if (!d) return; e.preventDefault(); if (!v) return;
+    d > 0 ? fila.before(v) : fila.after(v); const i = [...cont.children].indexOf(fila); soltar(); cont.children[i]?.querySelector('.asa')?.focus();
   };
 }
 function guardarOrden() {   // las visibles se reparten los mismos lugares que ya ocupaban
@@ -1151,7 +1201,7 @@ function pintarTareas() {
   lista.forEach(t => {
     const era = seRepite(t) ? tocaba(t, k) : t.dia, quedo = !tareaHecha(t, k) && era < k ? 'Quedó del ' + fmtCorto(fromIso(era)).toLowerCase() : '';
     const f = filaTarea(t, k, [seRepite(t) && textoRepite(t), quedo].filter(Boolean).join(' · '));
-    if (sinHacer.length > 1 && sinHacer.includes(t)) ponerAsa(f, t);
+    if (sinHacer.length > 1 && sinHacer.includes(t)) { f.tarea = t; ponerAsa(f, t.texto, guardarOrden); }
     cont.appendChild(f);
   });
   // próximas: las de otro día y las que se repiten y hoy no tocan
@@ -1292,17 +1342,24 @@ function tarjetaDiario(k, d, conFecha) {
   if (d.texto?.trim()) h += `<h2 style="margin:12px 0 6px">${esc(d.pregunta || '')}</h2><p style="line-height:1.6;white-space:pre-wrap">${esc(d.texto)}</p>`;
   c.innerHTML = h; return c;
 }
+let diarioVer = 30;
 function pintarDiario() {
   pintarSuenos(); pintarLlantos();
-  const cont = $('diarioLista');
-  const lleno = d => d && (d.texto?.trim() || d.lindo?.trim() || d.feo?.trim());
-  const keys = Object.keys(db.diario).filter(k => lleno(db.diario[k])).sort().reverse();
-  cont.innerHTML = keys.length ? '' : '<p class="log" style="margin-top:0">Cuando escribas lo lindo, lo feo o la pregunta del día, aparece acá.</p>';
-  keys.forEach(k => cont.appendChild(tarjetaDiario(k, db.diario[k], true)));
+  const cont = $('diarioLista'), lleno = d => d && (d.texto?.trim() || d.lindo?.trim() || d.feo?.trim());
+  const keys = [...new Set([...Object.keys(db.diario).filter(k => lleno(db.diario[k])), ...db.suenos.map(x => x.dia), ...db.llantos.map(x => x.dia)])].sort().reverse();
+  cont.innerHTML = keys.length ? '' : '<p class="log" style="margin-top:0">Cuando anotes un sueño, un llanto o algo de tu día, aparece acá.</p>';
+  keys.slice(0, diarioVer).forEach(k => {
+    const c = tarjetaDiario(k, db.diario[k] || {}, true), fecha = c.firstElementChild;
+    const bloque = (t, x, abrir) => { const b = document.createElement('button'); b.className = 'reg'; b.style.cssText = 'border:none;padding:8px 0 0'; b.innerHTML = `<b style="color:var(--soft)">${t}:</b> <span style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x)}</span>`; b.onclick = abrir; return b; };
+    fecha.after(...db.suenos.filter(x => x.dia === k).map(x => bloque('Soñaste', textoSueno(x), () => leerRegistro('sueno', x))), ...db.llantos.filter(x => x.dia === k).map(x => bloque('Lloraste', textoLlanto(x), () => leerRegistro('llanto', x))));
+    cont.appendChild(c);
+  });
+  $('diarioMas').hidden = keys.length <= diarioVer; $('diarioMas').textContent = `Ver más (${keys.length - diarioVer})`;
+  $('diarioMas').onclick = () => { diarioVer += 30; pintarDiario(); };
 }
 
 /* ---------- sueños y llantos ---------- */
-const TIPOS_SUENO = ['Lindo','Raro','Angustiante','Pesadilla'];
+const TIPOS_SUENO = ['Lindo','Normal','Raro','Angustiante','Pesadilla'];
 const TIPOS_LLANTO = ['Tristeza','Bronca','Estrés','Angustia','Alegría','Emoción','Peli, serie o libro','No sé por qué'];
 const FUERZA = ['Unas lágrimas','Lloré bastante','Llanto total'];
 const igualar = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -1322,14 +1379,38 @@ function pintarSuenos() {
   $('suHablar').hidden = !SR;
   $('suNota').textContent = SR ? 'Hablás y se escribe solo. Queda guardado para revisarlo cuando te despiertes. El audio lo transcribe Google; Órbita guarda solo el texto.' : 'Para dictar, tocá Escribirlo y usá el micrófono del teclado.';
   const lista = [...db.suenos].sort((a,b) => !!b.revisar - !!a.revisar || porFecha(a, b));
-  listaRegistros($('suLista'), $('suMas'), lista, suVer, x => `${x.revisar ? '<span class="rev">Para revisar</span>' : ''}<span class="cor">${esc(x.texto || [...x.temas, ...x.personas].join(', '))}</span><small>${esc([fmtAnio(x.dia), x.tipo, ...x.temas, ...x.personas].filter(Boolean).join(' · '))}</small>`,
-    'Todavía no anotaste ningún sueño.', editarSueno, v => { suVer = v; pintarSuenos(); });
+  listaRegistros($('suLista'), $('suMas'), lista, suVer, filaSueno, 'Todavía no anotaste ningún sueño.', x => leerRegistro('sueno', x), v => { suVer = v; pintarSuenos(); });
 }
 function pintarLlantos() {
-  listaRegistros($('llLista'), $('llMas'), [...db.llantos].sort(porFecha), llVer, x => `<span class="cor">${esc(x.motivo || x.tipo || 'Sin motivo anotado')}</span><small>${esc([fmtAnio(x.dia), x.motivo && x.tipo, FUERZA[x.fuerza - 1], x.con.join(', '), x.bobo && 'Motivo bobo', nomFase(x.dia)].filter(Boolean).join(' · '))}</small>`,
-    'Todavía no anotaste ningún llanto.', editarLlanto, v => { llVer = v; pintarLlantos(); });
+  listaRegistros($('llLista'), $('llMas'), [...db.llantos].sort(porFecha), llVer, filaLlanto, 'Todavía no anotaste ningún llanto.', x => leerRegistro('llanto', x), v => { llVer = v; pintarLlantos(); });
+}
+const textoSueno = x => x.texto || [...x.temas, ...x.personas].join(', '), textoLlanto = x => x.motivo || x.tipo || 'Sin motivo anotado';
+const datosSueno = x => [x.tipo, ...x.temas, ...x.personas].filter(Boolean).join(' · ');
+const datosLlanto = x => [x.motivo && x.tipo, FUERZA[x.fuerza - 1], x.con.join(', '), x.bobo && 'Motivo bobo', nomFase(x.dia)].filter(Boolean).join(' · ');
+const filaReg = (x, texto, datos, conFecha = true) => `${x.revisar ? '<span class="rev">Para revisar</span>' : ''}<span class="cor">${esc(texto)}</span><small>${esc([conFecha && fmtAnio(x.dia), datos].filter(Boolean).join(' · '))}</small>`;
+const filaSueno = x => filaReg(x, textoSueno(x), datosSueno(x)), filaLlanto = x => filaReg(x, textoLlanto(x), datosLlanto(x));
+// los del día que se está mirando, en la pantalla Día
+function pintarRegistrosDia() {
+  const k = K(); $('diaSuHablar').hidden = !SR;
+  [['diaSuLista', db.suenos, 'sueno', textoSueno, datosSueno], ['diaLlLista', db.llantos, 'llanto', textoLlanto, datosLlanto]].forEach(([id, l, tipo, texto, datos]) => {
+    $(id).innerHTML = ''; l.filter(x => x.dia === k).sort(porFecha).forEach(x => { const b = document.createElement('button'); b.className = 'reg'; b.innerHTML = filaReg(x, texto(x), datos(x), false); b.onclick = () => leerRegistro(tipo, x); $(id).appendChild(b); });
+  });
+}
+// leer uno, y pasar al anterior o al siguiente. Los dictados sin revisar van directo a corregir
+function leerRegistro(tipo, x) {
+  const su = tipo === 'sueno', editar = su ? editarSueno : editarLlanto;
+  if (x.revisar) return editar(x);
+  const l = [...(su ? db.suenos : db.llantos)].filter(q => !q.revisar).sort(porFecha), i = l.findIndex(q => q.id === x.id), caja = $('regCaja');
+  caja.innerHTML = `<p class="sub">${esc(fmtLargo(fromIso(x.dia)))} de ${x.dia.slice(0, 4)}</p><h2 style="margin-top:4px">${su ? 'Tu sueño' : 'Tu llanto'}</h2>
+    <p class="leer">${esc(su ? textoSueno(x) : textoLlanto(x))}</p><p class="note">${esc(su ? datosSueno(x) : datosLlanto(x))}</p>
+    <div class="row" style="margin-top:14px"><button class="enlace" id="lAnt">‹ Anterior</button><button class="enlace" id="lSig">Siguiente ›</button></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><button class="btn ghost" id="lEd">Editar</button><button class="btn" id="lNo">Cerrar</button></div>`;
+  [['lAnt', l[i + 1]], ['lSig', l[i - 1]]].forEach(([id, q]) => { $(id).style.visibility = q ? '' : 'hidden'; $(id).onclick = () => leerRegistro(tipo, q); });
+  $('lEd').onclick = () => editar(x); $('lNo').onclick = () => $('regModal').hidden = true;
+  $('regModal').hidden = false; caja.scrollTop = 0;
 }
 $('suEscribir').onclick = () => editarSueno(); $('suHablar').onclick = () => contarDormida(); $('llNuevo').onclick = () => editarLlanto();
+$('diaSuEscribir').onclick = () => editarSueno(null, K()); $('diaSuHablar').onclick = () => contarDormida(K()); $('diaLlNuevo').onclick = () => editarLlanto(null, K());
 
 // etiquetas que se eligen con un toque; las nuevas quedan para la próxima
 function etiquetas(cont, d, campo, usadas, fijas, pregunta) {
@@ -1347,12 +1428,12 @@ function etiquetas(cont, d, campo, usadas, fijas, pregunta) {
   pintar();
 }
 function unaOpcion(cont, ops, d, campo) { chipsSeleccion(cont, ops, d[campo], false, (op, on) => { d[campo] = on ? '' : op; unaOpcion(cont, ops, d, campo); }); }
-function abrirRegistro({ titulo, html, reg, lista, repintar, borrar, preparar, guardarlo }) {
+function abrirRegistro({ titulo, html, reg, dia, lista, borrar, preparar, guardarlo }) {
   const caja = $('regCaja'), dictado = {};
   caja.innerHTML = `<h2>${titulo}</h2><label for="rDia">¿Qué día?</label><input id="rDia" type="date" max="${iso(hoy())}">${html}
     <div class="row" style="margin-top:18px;gap:8px">${reg ? '<button class="borrar" id="rBorrar">Borrar</button>' : '<span></span>'}<div class="row" style="gap:8px"><button class="btn ghost" id="rNo">Cancelar</button><button class="btn" id="rSi">Guardar</button></div></div>`;
   const d = structuredClone(reg || { id: Date.now() });
-  $('rDia').value = d.dia || iso(hoy());
+  $('rDia').value = d.dia || dia || iso(hoy());
   const cerrar = () => { dictado.d?.parar(); $('regModal').hidden = true; };
   preparar(d, dictado);
   $('rNo').onclick = cerrar;
@@ -1366,8 +1447,8 @@ function abrirRegistro({ titulo, html, reg, lista, repintar, borrar, preparar, g
   if (reg) $('rBorrar').onclick = async () => { if (!await confirmar(borrar, 'Sí, borrar')) return; db[lista] = db[lista].filter(x => x.id !== reg.id); guardar(); cerrar(); repintar(); toast('Borrado'); };
   $('regModal').hidden = false; caja.scrollTop = 0;
 }
-function editarSueno(reg) {
-  abrirRegistro({ titulo: reg?.revisar ? 'Revisar el sueño' : reg ? 'Tu sueño' : 'Anotar un sueño', reg, lista:'suenos', repintar: pintarSuenos, borrar:'¿Borrar este sueño?',
+function editarSueno(reg, dia) {
+  abrirRegistro({ titulo: reg?.revisar ? 'Revisar el sueño' : reg ? 'Tu sueño' : 'Anotar un sueño', reg, dia, lista:'suenos', borrar:'¿Borrar este sueño?',
     html: `<label for="rTxt">¿Qué soñaste?</label><textarea id="rTxt" style="min-height:150px" placeholder="Contalo como te salga…"></textarea>${SR ? '<button class="btn ghost small" id="rMic" style="margin-top:8px"></button>' : ''}
       <label>¿Cómo fue?</label><div class="chips" id="rTipo" style="margin-top:0"></div><label>Tema principal</label><div class="chips" id="rTemas" style="margin-top:0"></div><label>¿Quiénes aparecieron?</label><div class="chips" id="rPers" style="margin-top:0"></div>`,
     preparar(d, dic) {
@@ -1384,8 +1465,8 @@ function editarSueno(reg) {
     },
     guardarlo(d) { d.texto = $('rTxt').value.trim(); if (!d.texto && !d.temas.length && !d.personas.length) { toast('Contá algo del sueño'); return false; } delete d.revisar; } });
 }
-function editarLlanto(reg) {
-  abrirRegistro({ titulo: reg ? 'Tu llanto' : 'Anotar un llanto', reg, lista:'llantos', repintar: pintarLlantos, borrar:'¿Borrar este llanto?',
+function editarLlanto(reg, dia) {
+  abrirRegistro({ titulo: reg ? 'Tu llanto' : 'Anotar un llanto', reg, dia, lista:'llantos', borrar:'¿Borrar este llanto?',
     html: `<label for="rMot">¿Por qué lloraste?</label><textarea id="rMot" style="min-height:70px" maxlength="300" placeholder="Puede ser cualquier cosa"></textarea><label class="toggle" style="margin:4px 0 0"><span style="color:var(--ink)">Fue un motivo bobo</span><input type="checkbox" id="rBobo"></label>
       <label>¿De qué fue?</label><div class="chips" id="rTipo" style="margin-top:0"></div><label>¿Qué tan fuerte?</label><div class="chips" id="rFue" style="margin-top:0"></div><label>¿Con quién estabas?</label><div class="chips" id="rCon" style="margin-top:0"></div>`,
     preparar(d) {
@@ -1416,9 +1497,9 @@ function crearDictado(base, alTexto, alEstado) {
   return d;
 }
 let dorDict = null, dorLock = null;
-function contarDormida() {
-  if (!SR) return editarSueno();
-  const s = { id: Date.now(), dia: iso(hoy()), texto:'', tipo:'', temas:[], personas:[], revisar: true };
+function contarDormida(dia = iso(hoy())) {
+  if (!SR) return editarSueno(null, dia);
+  const s = { id: Date.now(), dia, texto:'', tipo:'', temas:[], personas:[], revisar: true };
   const estado = e => {
     $('dorMic').classList.toggle('on', e === 'oyendo');
     $('dorEst').textContent = AVISO_MIC[e] || (e === 'oyendo' ? 'Te escucho…' : s.texto ? 'Guardado. Tocá el micrófono para seguir' : 'Tocá el micrófono y contame');
@@ -1471,15 +1552,25 @@ function porFaseCiclo(l, y) {
   return { orden, top };
 }
 const antesDeSangrar = l => l.filter(x => db.periodos.some(p => { const q = dias(fromIso(x.dia), fromIso(p.inicio)); return q >= 1 && q <= 5; })).length;
+function pintarLlantosFase(desde, hasta, etiqueta) {
+  const d0 = iso(desde), d1 = iso(hasta), l = db.llantos.filter(x => x.dia >= d0 && x.dia <= d1), n = {}, box = $('llantosFase');
+  l.forEach(x => { const f = info(fromIso(x.dia)).fase; if (f) n[f] = (n[f] || 0) + 1; });
+  if (!l.length) { box.innerHTML = `<p class="log" style="margin-top:0">No hay llantos anotados ${etiqueta}.</p>`; return; }
+  const max = Math.max(1, ...Object.values(n)), lb = fasesDe(hasta) === FASES_P;
+  porGrupo(box, hasta, f => n[f], (div, fs) => div.innerHTML = barrasCant(fs.map(f => [f, n[f] || 0]), max));
+  // las fases no duran lo mismo: se mira cada cuántos días pasó en cada una
+  const dur = {}; for (let f = fromIso(l.map(x => x.dia).sort()[0]); f <= hasta; f = sumar(f, 1)) { const c = info(f).fase; if (c) dur[c] = (dur[c] || 0) + 1; }
+  const fs = fasesDe(hasta).filter(f => n[f] >= 2).sort((a, b) => dur[a] / n[a] - dur[b] / n[b]), cada = fs[0] && Math.max(1, Math.round(dur[fs[0]] / n[fs[0]]));
+  const sinFase = l.length - Object.values(n).reduce((a, b) => a + b, 0);
+  box.insertAdjacentHTML('beforeend', `<p class="note">${l.length >= 5 && fs[0] ? `Donde más seguido lloraste es en ${lb ? `«${fs[0]}»` : FASE_INFO[fs[0]].nombre.toLowerCase()}: una vez cada ${plural(cada, 'día', 'días')}.` : 'Con más llantos anotados, más claro se ve el patrón.'}${sinFase ? ` ${sinFase === 1 ? 'Hay 1' : 'Hay ' + sinFase} sin fase, porque faltan períodos anotados de esa época.` : ''}</p>`);
+}
 function pintarStLlantos(y) {
   const l = enAnio(db.llantos, y), box = $('stLlantos');
   if (!l.length) { box.innerHTML = `<p class="log" style="margin-top:0">Cuando anotes llantos en Diario, acá vas a ver cuándo, con quién y en qué fase llorás más${y === hoy().getFullYear() ? '' : ' en ' + y}.</p>`; return; }
   const porMes = Array(12).fill(0); l.forEach(x => porMes[fromIso(x.dia).getMonth()]++);
-  const con = contar(l.flatMap(x => x.con)), tipos = contar(l.map(x => x.tipo).filter(Boolean)), fc = porFaseCiclo(l, y), antes = antesDeSangrar(l), bobos = l.filter(x => x.bobo && x.motivo).sort(porFecha);
+  const con = contar(l.flatMap(x => x.con)), tipos = contar(l.map(x => x.tipo).filter(Boolean)), antes = antesDeSangrar(l), bobos = l.filter(x => x.bobo && x.motivo).sort(porFecha);
   box.innerHTML = `<p style="font-size:15px">Lloraste ${vez(l.length)} en ${y}.</p><h3>Mes a mes</h3>${barrasMes(porMes, vistaStats.getMonth()).replace('Días por mes', 'Llantos por mes').replace(/(\d+) días?<\/title>/g, '$1</title>')}`
     + filasTabla([['El mes más llorón', conVeces(elMas(l.map(x => mesDe(x.dia))))], ['El día de la semana', conVeces(elMas(l.map(x => semDe(x.dia))))]])
-    + (fc.orden.length ? `<h3>En qué fase del ciclo</h3>${barrasCant(fc.orden.map(x => [x.nombre, x.n]))}` : '')
-    + (fc.top ? `<p class="note">Según cuántos días dura cada fase, donde más seguido llorás es en ${fc.top.nombre.toLowerCase()}: una vez cada ${plural(Math.max(1, Math.round(fc.top.cada)), 'día', 'días')}.</p>` : '')
     + (antes ? `<p class="note">${antes} de ${l.length} ${antes === 1 ? 'fue' : 'fueron'} en los 5 días antes de que te viniera.</p>` : '')
     + (con.length ? `<h3>Con quién estabas</h3>${barrasCant(con.slice(0, 8))}` : '') + (tipos.length ? `<h3>De qué fueron</h3>${barrasCant(tipos)}` : '')
     + (bobos.length ? `<h3>Motivos bobos</h3><p class="log" style="margin-top:0">${bobos.slice(0, 5).map(x => `«${esc(x.motivo)}», ${fmtAnio(x.dia)}`).join('<br>')}</p>` : '');
@@ -1490,7 +1581,7 @@ function armarAnio(y) {
   const de = o => Object.keys(o).filter(k => +k.slice(0, 4) === y), h = [];
   const poner = (a, n, p = '', med = String(n).length > 9) => h.push({ a, n, p, med });
   const ll = enAnio(db.llantos, y), su = enAnio(db.suenos, y), an = de(db.registrosAnimo), mv = de(db.movimiento).flatMap(k => db.movimiento[k]);
-  const conAlgo = new Set([...an, ...de(db.diario), ...de(db.tomadas), ...de(db.cuerpo), ...de(db.movimiento), ...ll.map(x => x.dia), ...su.map(x => x.dia)]);
+  const conAlgo = new Set([...an, ...de(db.animoDia), ...de(db.diario), ...de(db.tomadas), ...de(db.cuerpo), ...de(db.movimiento), ...ll.map(x => x.dia), ...su.map(x => x.dia)]);
   poner('Tu año en Órbita', y, conAlgo.size ? `Anotaste algo en ${plural(conAlgo.size, 'día', 'días')}. Mirá todo lo que pasó.` : 'Todavía no hay nada anotado este año.');
   const mood = elMas(an.flatMap(k => db.registrosAnimo[k].map(r => db.moods.find(m => m.id === r.id)?.nombre).filter(Boolean)));
   if (mood) {
@@ -1539,12 +1630,8 @@ function barras(cont, datos, max, fmt) {
   cont.innerHTML = datos.map(([n, v, cant]) => `<div class="b"><span>${n}</span><div class="t"><i style="width:${v == null ? 0 : v / max * 100}%"></i></div><span>${v == null ? '–' : fmt(v)}</span></div>`).join('')
     + `<p class="note">Con más días anotados, más claro se ve el patrón.</p>`;
 }
-function colorDia(k) {
-  const ms = (db.registrosAnimo[k] || []).map(r => db.moods.find(m => m.id === r.id)).filter(Boolean);
-  if (!ms.length) return null;
-  const avg = ms.reduce((s,m)=>s+Number(m.valor),0) / ms.length;
-  return ms.reduce((a,b) => Math.abs(b.valor - avg) < Math.abs(a.valor - avg) ? b : a).color;
-}
+const animoDelDia = k => generalDe(k) || parecidoAlPromedio(k);
+const colorDia = k => animoDelDia(k)?.color;
 let vistaStats = new Date(hoy().getFullYear(), hoy().getMonth(), 1), alcance = 'mes';
 const num = v => v.toFixed(1).replace('.', ',');
 function resumenTexto(desde, hasta, nombre) {
@@ -1560,7 +1647,7 @@ function resumenTexto(desde, hasta, nombre) {
     const top = db.moods.find(m => m.id === Object.entries(cuenta).sort((a,b)=>b[1]-a[1])[0][0]);
     const tono = prom >= 4 ? 'fue un tiempo lindo' : prom >= 3.2 ? 'en general estuviste bien' : prom >= 2.5 ? 'fue un tiempo con altibajos' : 'fue un tiempo pesado, y está bien que así lo hayas anotado';
     partes.push(`${cap(nombre)} anotaste tu ánimo ${conAnimo.length} ${conAnimo.length === 1 ? 'día' : 'días'}: ${tono} (promedio ${num(prom)} de 5)${top ? `, y lo que más sentiste fue «${esc(top.nombre)}»` : ''}.`);
-    const porFase = {}; conAnimo.forEach(k => { const f = info(fromIso(k)).fase; if (f) (porFase[f] ||= []).push(promedioAnimo(k)); });
+    const porFase = {}; conAnimo.forEach(k => { const f = info(fromIso(k)).fase; if (fasesDe(hasta).includes(f)) (porFase[f] ||= []).push(promedioAnimo(k)); });
     const fs = Object.entries(porFase).filter(x => x[1].length >= 2).map(([f, a]) => [f, a.reduce((x,y)=>x+y,0)/a.length]).sort((a,b)=>b[1]-a[1]);
     if (fs.length >= 2 && fs[0][1] - fs[fs.length-1][1] >= .4) partes.push(`Te sentiste mejor en ${fs[0][0]} y más baja en ${fs[fs.length-1][0]}.`);
     const mejor = conAnimo.reduce((a,b) => promedioAnimo(b) > promedioAnimo(a) ? b : a);
@@ -1590,16 +1677,20 @@ function barrasMes(vals, actual) {
 }
 
 /* todos los meses y años juntos */
-const HIST = [['animo','Ánimo'], ['energia','Energía'], ['actividad','Actividades'], ['intimidad','Intimidad']];
+const HIST = [['animo','Ánimo'], ['energia','Energía'], ['actividad','Actividades'], ['llantos','Llantos'], ['intimidad','Intimidad']];
+const histVisible = ([x]) => x === 'animo' ? !oculta('inicio', 'animo') : x === 'llantos' ? !(oculta('inicio', 'diaLlantos') && oculta('diario', 'cardLlantos')) : x === 'intimidad' ? !oculta('inicio', 'cardIntim') : !oculta('inicio', 'movimiento');
 let histVer = 'animo';
 function valoresHist(tipo) {   // [[fecha, número]]
   if (tipo === 'animo') return Object.keys(db.registrosAnimo).map(k => [k, promedioAnimo(k)]).filter(x => x[1] !== null);
   if (tipo === 'energia') return Object.keys(db.movimiento).flatMap(k => db.movimiento[k].map(m => [k, Number(m.energia)]));
   if (tipo === 'actividad') return Object.keys(db.movimiento).flatMap(k => db.movimiento[k].map(() => [k, 1]));
+  if (tipo === 'llantos') return db.llantos.map(x => [x.dia, 1]);
   return Object.keys(db.intimidad).filter(k => db.intimidad[k].veces > 0).map(k => [k, 1]);
 }
 function pintarHistoria() {
-  chipsSeleccion($('histChips'), HIST.map(x => x[1]), HIST.find(x => x[0] === histVer)[1], false, op => { histVer = HIST.find(x => x[1] === op)[0]; pintarHistoria(); });
+  const ops = HIST.filter(histVisible); if (!ops.length) ops.push(HIST[0]);
+  if (!ops.some(x => x[0] === histVer)) histVer = ops[0][0];
+  chipsSeleccion($('histChips'), ops.map(x => x[1]), HIST.find(x => x[0] === histVer)[1], false, op => { histVer = HIST.find(x => x[1] === op)[0]; pintarHistoria(); });
   const txt = $('histTxt'), cont = $('histGraf'), tabla = $('histTabla');
   tabla.hidden = true; cont.innerHTML = '';
   if (histVer === 'intimidad' && db.pin && !intimAbierta) {
@@ -1611,7 +1702,7 @@ function pintarHistoria() {
   if (!vals.length) { txt.textContent = 'Todavía no hay datos.'; return; }
   const junta = largo => { const o = {}; vals.forEach(([k, v]) => (o[k.slice(0, largo)] ||= []).push(v)); return o; };
   const cuenta = a => esProm ? (a ? a.reduce((x,y) => x+y, 0) / a.length : null) : (a ? a.length : 0);
-  const unidad = v => v === null ? 'sin datos' : esProm ? `${num(v)} de 5` : histVer === 'intimidad' ? `${v} ${v === 1 ? 'día' : 'días'}` : `${v} ${v === 1 ? 'actividad' : 'actividades'}`;
+  const unidad = v => v === null ? 'sin datos' : esProm ? `${num(v)} de 5` : histVer === 'intimidad' ? `${v} ${v === 1 ? 'día' : 'días'}` : histVer === 'llantos' ? vez(v) : `${v} ${v === 1 ? 'actividad' : 'actividades'}`;
   const porMes = junta(7), claves = Object.keys(porMes).sort(), meses = [];
   const [a0, m0] = claves[0].split('-').map(Number);
   for (let d = new Date(a0, m0 - 1, 1); d <= h; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) meses.push({ d, v: cuenta(porMes[iso(d).slice(0, 7)]) });
@@ -1766,14 +1857,17 @@ function pintarVida() {
 }
 let calcAbierto = false;
 function primerAnioDatos() {
-  const ks = [db.registrosAnimo, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia));
+  const ks = [db.registrosAnimo, db.animoDia, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
 }
-function fasesDe(desde, hasta) {
-  let p = false, n = false;
-  for (let d = new Date(desde); d <= hasta; d = sumar(d, 7)) { if (conPastilla(d)) p = true; else n = true; }
-  if (conPastilla(hasta)) p = true; else n = true;
-  return [...(p ? FASES_P : []), ...(n ? FASES_N : [])];
+// las fases de cómo está al final de ese tiempo; las otras aparte, y solo si hay algo anotado
+const fasesDe = hasta => conPastilla(hasta) ? FASES_P : FASES_N;
+function porGrupo(cont, hasta, hay, dibujar) {
+  const fs = fasesDe(hasta), otras = fs === FASES_P ? FASES_N : FASES_P;
+  cont.innerHTML = '<div></div>'; dibujar(cont.firstChild, fs);
+  if (!otras.some(hay)) return;
+  cont.insertAdjacentHTML('beforeend', `<details><summary>${fs === FASES_P ? 'Ver cuando no tomabas la pastilla' : 'Ver cuando tomabas la pastilla'}</summary><div style="margin-top:8px"></div></details>`);
+  dibujar(cont.lastChild.lastChild, otras);
 }
 function porFase(desde, hasta) {
   const fases = [...FASES_P, ...FASES_N], acc = Object.fromEntries(fases.map(f => [f, { a:[], e:[], s:{} }]));
@@ -1788,7 +1882,7 @@ function porFase(desde, hasta) {
   return acc;
 }
 function pintarStats() {
-  const fases = FASES(), h = hoy();
+  const h = hoy();
   const y = vistaStats.getFullYear(), m = vistaStats.getMonth();
   const esActual = y === h.getFullYear() && m === h.getMonth();
   const nomMes = vistaStats.toLocaleDateString('es-AR', { month:'long' });
@@ -1809,14 +1903,14 @@ function pintarStats() {
   const etiqueta = alcance === 'mes' ? (esActual ? 'este mes' : `en ${nomMes}${y !== h.getFullYear() ? ' de ' + y : ''}`) : (y === h.getFullYear() ? 'este año' : 'en ' + y);
   $('resTxt').innerHTML = resumenTexto(desde, hasta, etiqueta);
 
-  const acc = porFase(desde, hasta), fases2 = fasesDe(desde, hasta);
+  const acc = porFase(desde, hasta);
   const prom = arr => arr.length ? arr.reduce((a,b)=>a+b,0) / arr.length : null;
-  barras($('animoFase'), fases2.map(f => [f, prom(acc[f].a)]), 5, num);
-  barras($('energiaFase'), fases2.map(f => [f, prom(acc[f].e)]), 5, num);
-  $('sintFase').innerHTML = fases2.map(f => {
-    const top = Object.entries(acc[f].s).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
+  [['animoFase','a'], ['energiaFase','e']].forEach(([id, c]) => porGrupo($(id), hasta, f => acc[f][c].length, (div, fs) => { div.className = 'bars'; barras(div, fs.map(f => [f, prom(acc[f][c])]), 5, num); }));
+  porGrupo($('sintFase'), hasta, f => Object.keys(acc[f].s).length, (div, fs) => div.innerHTML = fs.map(f => {
+    const top = Object.entries(acc[f].s).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>esc(x[0])).join(', ');
     return `<b style="color:var(--ink)">${f}:</b> ${top || 'Sin datos'}`;
-  }).join('<br>');
+  }).join('<br>'));
+  pintarLlantosFase(desde, hasta, etiqueta);
 
   // resumen del mes elegido
   const delMes = obj => Object.keys(obj).filter(k => { const d = fromIso(k); return d.getFullYear() === y && d.getMonth() === m; });
@@ -1825,15 +1919,15 @@ function pintarStats() {
   const cuenta = {}; delMes(db.registrosAnimo).forEach(k => db.registrosAnimo[k].forEach(r => cuenta[r.id] = (cuenta[r.id] || 0) + 1));
   const topMood = db.moods.find(x => x.id === Object.entries(cuenta).sort((a,b)=>b[1]-a[1])[0]?.[0]);
   const accMes = porFase(mesDesde, mesHasta);
-  const mejorFase = fasesDe(mesDesde, mesHasta).map(f => [f, prom(accMes[f].a)]).filter(x => x[1] !== null).sort((a,b)=>b[1]-a[1])[0];
+  const mejorFase = fasesDe(mesHasta).map(f => [f, prom(accMes[f].a)]).filter(x => x[1] !== null).sort((a,b)=>b[1]-a[1])[0];
   const actividades = delMes(db.movimiento).reduce((s,k)=>s+db.movimiento[k].length,0);
   $('mesResumenTit').textContent = 'Tu ' + nomMes + (y !== h.getFullYear() ? ' de ' + y : '');
   $('mesResumen').innerHTML = [
-    ['Pastillas marcadas', (conPastilla(mesDesde) || conPastilla(mesHasta) || tomadas) ? `${tomadas} de ${diasMes}` : '–'],
+    (conPastilla(mesDesde) || conPastilla(mesHasta) || tomadas) && ['Pastillas marcadas', `${tomadas} de ${diasMes}`],
     ['Ánimo más frecuente', topMood ? esc(topMood.nombre) : '–'],
     ['Mejor fase', mejorFase ? mejorFase[0] : '–'],
     ['Actividades', actividades]
-  ].map(([a,b]) => `<div class="stat"><p>${a}</p><p>${b}</p></div>`).join('');
+  ].filter(Boolean).map(([a,b]) => `<div class="stat"><p>${a}</p><p>${b}</p></div>`).join('');
 
   // año en píxeles
   $('pixTit').textContent = `Tu ${y} en píxeles`;
@@ -1848,7 +1942,8 @@ function pintarStats() {
     }
   });
   $('pixels').innerHTML = px;
-  $('pixLeg').innerHTML = db.moods.filter(x => x.nombre?.trim()).map(x => `<span><i style="background:${x.color}"></i>${esc(x.nombre)}</span>`).join('');
+  const conteo = {}; new Set([...Object.keys(db.registrosAnimo), ...Object.keys(db.animoDia)]).forEach(k => { const x = +k.slice(0, 4) === y && animoDelDia(k); if (x) conteo[x.id] = (conteo[x.id] || 0) + 1; });
+  $('pixLeg').innerHTML = db.moods.filter(x => x.nombre?.trim()).map(x => `<span><i style="background:${x.color}"></i>${esc(x.nombre)}${conteo[x.id] ? ` · ${plural(conteo[x.id], 'día', 'días')}` : ''}</span>`).join('');
 
   pintarHistoria(); pintarVida(); pintarStSuenos(y); pintarStLlantos(y);
   $('anioVer').textContent = `Ver tu ${y} en Órbita`; $('anioVer').onclick = () => abrirAnio(y);
@@ -1883,7 +1978,7 @@ function pintarStats() {
 
 /* ---------- ajustes ---------- */
 function pintarAjustes() {
-  prepararTema();
+  prepararTema(); pintarSecciones();
   $('cuentaCard').hidden = !(nube && yo);
   if (nube && yo) { $('cuentaMail').textContent = yo.email; estadoSync(); }
   pintarVinculo(); pintarAvisos();
@@ -1962,6 +2057,7 @@ document.querySelectorAll('#modoSeg button').forEach(b => b.onclick = async () =
   if (b.dataset.m === db.modo) return;
   const ayer = iso(sumar(hoy(), -1));
   if (b.dataset.m === 'natural') {
+    if (!Object.keys(db.tomadas).length && db.etapas.every(e => !e.desde)) { db.etapas = []; actualizarModo(); guardar(); pintarAjustes(); toast('Modo sin pastilla'); return; }
     if (!await confirmar('¿Dejaste la pastilla? La etapa actual se cierra con la última pastilla ayer. Si fue otro día, cambiá "Hasta" abajo.', 'Sí, la dejé')) return;
     db.etapas.forEach(e => { if (conPastilla(hoy()) && etapaDe(hoy()) === e) e.hasta = ayer; });
   } else {
@@ -2387,6 +2483,43 @@ function pintarEl() {
   };
 }
 
+/* ---------- ocultar y ordenar secciones ---------- */
+const SECCIONES = {
+  inicio: ['Día', [['rueda','Rueda del ciclo'], ['cardFase','La fase en la que estás'], ['cardPastilla','Pastilla'], ['cardPeriodo','Período'], ['cardTareas','Pendientes'], ['cardNotas','Notitas'], ['animo','¿Cómo estás?'], ['cuerpo','Cuerpo'], ['movimiento','Movimiento'], ['cardIntim','Intimidad'], ['diaSuenos','Sueños'], ['diaLlantos','Llantos'], ['frase','Tu día en una frase'], ['pregunta','Pregunta del día']]],
+  calendario: ['Calendario', [['proximas','Próximas fechas'], ['periodos','Tus períodos']]],
+  diario: ['Diario', [['cardSuenos','Sueños'], ['cardLlantos','Llantos'], ['cardDias','Tus días']]],
+  stats: ['Tu órbita', [['resumen','En pocas palabras'], ['mes','Resumen del mes'], ['animoFase','Ánimo por fase'], ['energiaFase','Energía por fase'], ['sintFase','Síntomas por fase'], ['llantosFase','Llantos por fase'], ['pixeles','Tu año en píxeles'], ['historia','Tu historia'], ['cardStSuenos','Tus sueños'], ['cardStLlantos','Tus llantos'], ['cardVida','Tu ciclo en números'], ['fases','Las fases'], ['intimStats','Intimidad']]]
+};
+const oculta = (p, k) => db.secciones.ocultas.includes(p + ':' + k);
+function ordenSecciones(p) {   // una sección nueva aparece después de la que tenía antes en el orden original
+  const base = SECCIONES[p][1].map(x => x[0]), o = (db.secciones.orden[p] || base).filter(k => base.includes(k));
+  base.forEach((k, i) => { if (!o.includes(k)) o.splice(i ? o.indexOf(base[i - 1]) + 1 : 0, 0, k); });
+  return o;
+}
+function aplicarSecciones(p) {
+  if (!SECCIONES[p]) return;
+  const pant = $('s-' + p), orden = ordenSecciones(p), els = [...pant.querySelectorAll(':scope > [data-sec]')];
+  if (els.map(x => x.dataset.sec).join() !== orden.join()) orden.forEach(k => pant.appendChild(els.find(x => x.dataset.sec === k)));
+  els.forEach(x => x.classList.toggle('oculta', oculta(p, x.dataset.sec)));
+  let v = pant.querySelector('.sinSec'); if (!v) { v = document.createElement('p'); v.className = 'log sinSec'; v.textContent = 'Ocultaste todas las secciones de esta pantalla. Las podés volver a mostrar en Ajustes, en Secciones.'; pant.appendChild(v); }
+  v.hidden = els.some(x => !x.classList.contains('oculta'));
+}
+let secVer = 'inicio';
+function pintarSecciones() {
+  $('secSeg').innerHTML = ''; const cont = $('secLista'); cont.innerHTML = '';
+  Object.entries(SECCIONES).forEach(([p, [n]]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'flex:auto;font-size:13px;padding:8px 4px'; b.className = p === secVer ? 'sel' : ''; b.onclick = () => { secVer = p; pintarSecciones(); }; $('secSeg').appendChild(b); });
+  const p = secVer, nombres = Object.fromEntries(SECCIONES[p][1]);
+  ordenSecciones(p).forEach(k => {
+    const f = document.createElement('div'); f.className = 'secfila' + (oculta(p, k) ? ' no' : ''); f.dataset.k = k;
+    f.innerHTML = `<label><span>${nombres[k]}</span><input type="checkbox"></label>`;
+    const c = f.querySelector('input'); c.checked = !oculta(p, k);
+    c.onchange = () => { const id = p + ':' + k; db.secciones.ocultas = db.secciones.ocultas.filter(x => x !== id); if (!c.checked) db.secciones.ocultas.push(id); f.classList.toggle('no', !c.checked); guardar(); };
+    ponerAsa(f, nombres[k], () => { db.secciones.orden[p] = [...cont.children].map(x => x.dataset.k); guardar(); pintarSecciones(); });
+    cont.appendChild(f);
+  });
+  $('secReset').onclick = async () => { if (!await confirmar(`¿Volver a mostrar todas las secciones de ${SECCIONES[p][0]}, en el orden original?`)) return; delete db.secciones.orden[p]; db.secciones.ocultas = db.secciones.ocultas.filter(x => !x.startsWith(p + ':')); guardar(); pintarSecciones(); };
+}
+
 /* ---------- secciones plegables ---------- */
 // Arrancan cerradas, menos las de uso diario. Cada celu recuerda cuáles quedaron abiertas.
 const PLEGABLES = ['inicio','calendario','diario','stats','ajustes','el'];
@@ -2395,6 +2528,7 @@ let plegado = {}; try { plegado = JSON.parse(localStorage.getItem('orbita:plegad
 const estaAbierta = c => plegado[c.dataset.pl] ?? ABIERTAS.includes(c.dataset.pl);
 function prepararPlegables(id) {
   if (!PLEGABLES.includes(id)) return;
+  aplicarSecciones(id);
   const cards = [...$('s-' + id).querySelectorAll('.card')].filter(c => { const p = c.firstElementChild; return p && (p.tagName === 'H2' || p.querySelector(':scope > h2')); });
   cards.forEach(c => {
     const cab = c.firstElementChild, h = cab.tagName === 'H2' ? cab : cab.querySelector('h2');
@@ -2405,8 +2539,10 @@ function prepararPlegables(id) {
   });
   if (cards.length < 3) return;
   let b = $('s-' + id).querySelector('.plegTodo');
-  if (!b) { b = document.createElement('button'); b.className = 'enlace plegTodo'; cards[0].before(b); }
-  const alguna = cards.some(c => !c.hidden && estaAbierta(c));
+  if (!b) { b = document.createElement('button'); b.className = 'enlace plegTodo'; }
+  if (b.nextElementSibling !== cards[0]) cards[0].before(b);
+  b.hidden = cards.every(c => c.hidden || c.classList.contains('oculta'));
+  const alguna = cards.some(c => !c.hidden && !c.classList.contains('oculta') && estaAbierta(c));
   b.textContent = alguna ? 'Cerrar todas' : 'Abrir todas';
   b.onclick = () => { cards.forEach(c => plegado[c.dataset.pl] = !alguna); guardarPlegado(id); };
 }
