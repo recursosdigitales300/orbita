@@ -177,6 +177,9 @@ nav button.on{color:var(--marca)}
 .leer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.65;margin-top:10px}
 .secfila{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep);font-size:15px}.secfila label{flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;font-size:15px;color:var(--ink)}
 .secfila input{width:44px;height:24px;accent-color:var(--active-strong);flex:none}.secfila.no span{opacity:.55}
+.habdias{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px;margin-top:6px;font-size:8px;color:var(--soft);text-align:center}
+.habdias i{aspect-ratio:1/1;border-radius:3px;background:var(--line)}.habdias i.si{background:var(--active-strong)}.habdias i.no{background:none;box-shadow:inset 0 0 0 1px var(--sep)}
+.habfila{margin-top:14px;font-size:15px}.habfila .row span:first-child{font-weight:600;overflow-wrap:anywhere;min-width:0}.habfila .row span:last-child{flex:none;font-size:13px;color:var(--soft);font-weight:600}
 .plegTodo{display:block;margin:12px 4px -6px auto}
 .card .card{background:none;padding:14px 0;margin:0;border-radius:0;border-bottom:1px solid var(--sep)}.card .card:last-child{border-bottom:none;padding-bottom:0}
 .btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
@@ -336,6 +339,12 @@ nav button.on{color:var(--marca)}
     <details id="tarProx" hidden><summary></summary><div></div></details>
   </div>
 
+  <div class="card" id="cardHabitos" data-sec="cardHabitos">
+    <div class="row"><h2 style="margin:0">Hábitos</h2><span class="sub" id="habCuenta"></span></div>
+    <div id="habLista"></div>
+    <button class="enlace" id="habOrg"></button>
+  </div>
+
   <div class="card" id="cardNotas" data-sec="cardNotas" hidden><h2>Notitas</h2><div id="notasBox"></div></div>
 
   <div class="card" data-sec="animo">
@@ -452,6 +461,8 @@ nav button.on{color:var(--marca)}
   <div class="card" data-sec="energiaFase"><h2>Energía por fase</h2><div id="energiaFase"></div></div>
   <div class="card" data-sec="sintFase"><h2>Síntomas por fase</h2><div id="sintFase" class="log" style="margin-top:0"></div></div>
   <div class="card" data-sec="llantosFase"><h2>Llantos por fase</h2><div id="llantosFase"></div></div>
+  <div class="card" data-sec="habitos"><h2>Tus hábitos</h2><div id="habMes"></div></div>
+  <div class="card" data-sec="habitosFase"><h2>Hábitos por fase</h2><div class="chips" id="habChips" style="margin-top:0"></div><div id="habFase" style="margin-top:10px"></div></div>
   <div class="card" data-sec="pixeles"><h2 id="pixTit">Tu año en píxeles</h2><p class="note" style="margin-top:0">Cada cuadradito es un día, con el ánimo general que elegiste ese día. Si no elegiste, va el más parecido a tu promedio. Cuanto más clarito, mejor.</p><div class="pixels" id="pixels"></div><div class="pixleg" id="pixLeg"></div></div>
   <div class="card" data-sec="historia"><h2>Tu historia</h2><p class="note" style="margin-top:0">Todos tus meses y años juntos. Tocá la línea para ver cada mes.</p>
     <div class="chips" id="histChips"></div><p id="histTxt" style="font-size:15px;font-weight:600;margin-top:12px"></p><div id="histGraf"></div>
@@ -609,6 +620,7 @@ const DEFAULT = {
   periodos: [],
   etapas: [{ desde:null, hasta:null }],
   tareas: [],
+  habitos: [],   // { id, nombre, desde, hasta?, dias:[0-6], hechos:{ fecha:1 }, pausas:[{ desde, hasta }] }
   suenos: [],    // { id, dia, texto, tipo, temas:[], personas:[], revisar }
   llantos: [],   // { id, dia, motivo, tipo, con:[], fuerza:1..3, bobo }
   secciones: { orden: {}, ocultas: [] },   // ocultas: 'pantalla:sección'
@@ -909,7 +921,7 @@ function pintarDia() {
     $('placeboHoy').textContent = esHoy() ? 'Empecé la caja hoy' : 'Empecé la caja este día';
   }
 
-  pintarEtapaDuda(); pintarPeriodo(); pintarTareas(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim(); pintarRegistrosDia();
+  pintarEtapaDuda(); pintarPeriodo(); pintarTareas(); pintarHabitos(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim(); pintarRegistrosDia();
   $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
   $('respuesta').value = db.diario[k]?.texto || '';
   $('lindo').value = db.diario[k]?.lindo || '';
@@ -1251,6 +1263,87 @@ $('tarAdd').onclick = () => {
 };
 $('tarTxt').onkeydown = e => { if (e.key === 'Enter') $('tarAdd').click(); };
 
+/* ---------- hábitos ---------- */
+const habToca = (h, k) => h.desde <= k && (!h.hasta || k <= h.hasta) && h.dias.includes(fromIso(k).getDay()) && !(h.pausas || []).some(p => p.desde <= k && k <= p.hasta);
+// los días que cuentan: los que tocaba y los que igual lo hizo. Hoy cuenta recién cuando está marcado
+const habCuenta = (h, k) => !!h.hechos[k] || (habToca(h, k) && k < iso(hoy()));
+function habResumen(h, desde, hasta) { let si = 0, de = 0; for (let f = new Date(desde); f <= hasta; f = sumar(f, 1)) { const k = iso(f); if (habCuenta(h, k)) { de++; if (h.hechos[k]) si++; } } return { si, de }; }
+const habFrec = h => h.dias.length === 7 ? 'Todos los días' : cap(SEMANA.filter(d => h.dias.includes(d)).map(d => DIAS_SEM[d]).join(', '));
+let habOrden = false, habVer = '';
+function pintarHabitos() {
+  const k = K(), cont = $('habLista'), lista = db.habitos.filter(h => h.hechos[k] || habToca(h, k)), n = lista.filter(h => h.hechos[k]).length;
+  if (!db.habitos.length) habOrden = false;
+  cont.innerHTML = ''; $('habCuenta').textContent = lista.length ? `${n} de ${lista.length}` : '';
+  $('habOrg').hidden = !db.habitos.length; $('habOrg').textContent = habOrden ? 'Listo' : 'Editar u ordenar';
+  $('habOrg').onclick = () => { habOrden = !habOrden; pintarHabitos(); };
+  if (habOrden) return db.habitos.forEach(h => {
+    const f = document.createElement('div'); f.className = 'tarea'; f.hab = h;
+    f.innerHTML = `<button class="txt"><span>${esc(h.nombre)}</span><small>${h.hasta ? 'En pausa' : habFrec(h)}</small></button><span class="sub">Editar</span>`;
+    f.onclick = e => { if (!e.target.closest('.asa')) editarHabito(h); };
+    if (db.habitos.length > 1) ponerAsa(f, h.nombre, () => { db.habitos = [...cont.children].map(x => x.hab); guardar(); pintarHabitos(); });
+    cont.appendChild(f);
+  });
+  if (!lista.length) cont.innerHTML = `<p class="log" style="margin-top:6px">${!db.habitos.length ? 'Agregá algo que quieras hacer seguido, como tomar agua o leer un rato.' : esHoy() ? 'Hoy no te toca ninguno.' : 'Ese día no te tocaba ninguno.'}</p>`;
+  const chips = document.createElement('div'); chips.className = 'chips'; cont.appendChild(chips);
+  lista.forEach(h => {
+    const b = document.createElement('button'), on = !!h.hechos[k]; b.className = 'chip' + (on ? ' sel' : ''); b.setAttribute('aria-pressed', on);
+    b.textContent = (on ? '✓ ' : '') + h.nombre; b.style.overflowWrap = 'anywhere';
+    b.onclick = () => { if (on) delete h.hechos[k]; else h.hechos[k] = 1; guardar(); pintarHabitos(); };
+    chips.appendChild(b);
+  });
+  const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ Nuevo'; add.onclick = () => editarHabito(); chips.appendChild(add);
+}
+function editarHabito(h) {
+  const caja = $('regCaja'), cerrar = () => $('regModal').hidden = true, listo = t => { guardar(); cerrar(); pintarHabitos(); toast(t); };
+  let ds = [...(h?.dias || SEMANA)];
+  caja.innerHTML = `<h2>${h ? 'Editar hábito' : 'Nuevo hábito'}</h2><label for="hNom">¿Qué querés hacer?</label><input id="hNom" type="text" maxlength="40" placeholder="Por ejemplo: leer 10 minutos">
+    <label>¿Qué días?</label><div class="diasem" id="hDias"></div><label for="hDesde">¿Desde cuándo lo contamos?</label><input id="hDesde" type="date" max="${iso(hoy())}">
+    ${h ? `<div class="row" style="margin-top:14px;justify-content:flex-start;gap:8px"><button class="btn ghost small" id="hPausa">${h.hasta ? 'Retomarlo' : 'Ponerlo en pausa'}</button></div><p class="note">${h.hasta ? 'Los días que estuvo en pausa no cuentan.' : 'En pausa deja de aparecer en Día y no pierde lo que ya marcaste.'}</p>` : ''}
+    <div class="row" style="margin-top:18px;gap:8px">${h ? '<button class="borrar" id="hBorrar">Borrar</button>' : '<span></span>'}<div class="row" style="gap:8px"><button class="btn ghost" id="hNo">Cancelar</button><button class="btn" id="hSi">Guardar</button></div></div>`;
+  $('hNom').value = h?.nombre || ''; $('hDesde').value = h?.desde || K();
+  const dias = () => { $('hDias').innerHTML = ''; SEMANA.forEach(d => { const b = document.createElement('button'), on = ds.includes(d); b.textContent = DOW[d]; b.className = on ? 'sel' : ''; b.setAttribute('aria-pressed', on); b.onclick = () => { ds = on ? ds.filter(x => x !== d) : [...ds, d]; dias(); }; $('hDias').appendChild(b); }); };
+  dias(); $('hNo').onclick = cerrar;
+  $('hSi').onclick = () => {
+    const nombre = cap($('hNom').value.trim()), desde = $('hDesde').value;
+    if (!nombre) return toast('Ponele un nombre');
+    if (db.habitos.some(x => x !== h && igualar(x.nombre) === igualar(nombre))) return toast('Ya tenés un hábito con ese nombre');
+    if (!ds.length) return toast('Elegí al menos un día');
+    if (!desde || desde > iso(hoy()) || (h?.hasta && desde > h.hasta)) return toast('Revisá la fecha');
+    if (h) Object.assign(h, { nombre, desde, dias: ds }); else db.habitos.push({ id: 'h' + Date.now(), nombre, desde, dias: ds, hechos: {}, pausas: [] });
+    listo(h ? 'Guardado' : 'Hábito agregado');
+  };
+  if (h) {
+    $('hPausa').onclick = () => {
+      const hk = iso(hoy()), ayer = iso(sumar(hoy(), -1));
+      if (h.hasta) { const d = iso(sumar(fromIso(h.hasta), 1)); if (d <= ayer) (h.pausas ||= []).push({ desde: d, hasta: ayer }); delete h.hasta; listo('Volvió a tu lista'); }
+      else { h.hasta = h.hechos[hk] ? hk : ayer; listo('En pausa. Lo retomás desde Editar u ordenar'); }
+    };
+    $('hBorrar').onclick = async () => { if (!await confirmar(`¿Borrar «${h.nombre}» y todos los días que marcaste? Si solo querés dejarlo un tiempo, ponelo en pausa.`, 'Sí, borrar')) return; db.habitos = db.habitos.filter(x => x !== h); listo('Hábito borrado'); };
+  }
+  $('regModal').hidden = false; caja.scrollTop = 0;
+}
+function pintarHabitosMes(desde, hasta, y) {
+  const box = $('habMes'), total = new Date(y, desde.getMonth() + 1, 0).getDate(), finAnio = Math.min(hoy(), new Date(y, 11, 31)), dia = i => iso(new Date(y, desde.getMonth(), i + 1));
+  const filas = db.habitos.map(h => ({ h, m: habResumen(h, desde, hasta), a: habResumen(h, new Date(y, 0, 1), finAnio), hoy: habToca(h, iso(hasta)) })).filter(x => x.m.de || x.hoy);
+  if (!filas.length) { box.innerHTML = `<p class="log" style="margin-top:0">${db.habitos.length ? 'No hay hábitos en este mes.' : 'Cuando agregues hábitos en Día, acá vas a ver cada mes de un vistazo.'}</p>`; return; }
+  box.innerHTML = `<div class="habdias">${Array.from({ length: 31 }, (_, i) => `<span>${(i + 1) % 5 === 0 && i < 30 ? i + 1 : ''}</span>`).join('')}</div>` + filas.map(({ h, m, a }) => `<div class="habfila" style="margin-top:8px"><div class="row"><span>${esc(h.nombre)}</span><span>${m.de ? `${m.si} de ${plural(m.de, 'día', 'días')}` : 'Recién empieza'}</span></div>
+    <div class="habdias" role="img" aria-label="${m.si} de ${m.de} días">${Array.from({ length: total }, (_, i) => `<i class="${h.hechos[dia(i)] ? 'si' : habCuenta(h, dia(i)) ? '' : 'no'}"></i>`).join('')}</div>${a.de > m.de ? `<p class="note" style="margin-top:4px">En ${y}: ${a.si} de ${a.de} días</p>` : ''}</div>`).join('')
+    + '<p class="note">Oscuro: lo hiciste. Clarito: te tocaba y no. Solo el borde: no contaba.</p>';
+}
+function pintarHabitosFase(desde, hasta, etiqueta) {
+  const box = $('habFase'), chips = $('habChips'), l = db.habitos.filter(h => habResumen(h, desde, hasta).de);
+  chips.innerHTML = '';
+  if (!l.length) { box.innerHTML = `<p class="log" style="margin-top:0">${db.habitos.length ? `Todavía no hay hábitos para contar ${etiqueta}.` : 'Acá vas a ver en qué momento del ciclo te cuesta más cada hábito.'}</p>`; return; }
+  const h = l.find(x => x.id === habVer) || l[0];
+  chipsSeleccion(chips, l.map(x => x.nombre), h.nombre, false, op => { habVer = l.find(x => x.nombre === op).id; pintarHabitosFase(desde, hasta, etiqueta); });
+  const t = {}; for (let f = new Date(desde); f <= hasta; f = sumar(f, 1)) { const k = iso(f), fa = info(f).fase; if (!fa || !habCuenta(h, k)) continue; const q = t[fa] ||= { si: 0, de: 0 }; q.de++; if (h.hechos[k]) q.si++; }
+  const pct = f => t[f].si / t[f].de * 100;
+  porGrupo(box, hasta, f => t[f], (div, fs) => { div.className = 'bars'; div.innerHTML = fs.map(f => `<div class="b" style="grid-template-columns:90px 1fr 58px"><span>${f}</span><div class="t"><i style="width:${t[f] ? pct(f) : 0}%"></i></div><span>${t[f] ? `${t[f].si} de ${t[f].de}` : '–'}</span></div>`).join(''); });
+  const fs = fasesDe(hasta).filter(f => t[f]?.de >= 4).sort((a, b) => pct(a) - pct(b)), dif = fs.length > 1 && pct(fs.at(-1)) - pct(fs[0]) >= 15 && pct(fs[1]) > pct(fs[0]);
+  const nom = f => fasesDe(hasta) === FASES_P ? `«${f}»` : FASE_INFO[f].nombre.toLowerCase();
+  box.insertAdjacentHTML('beforeend', `<p class="note">${dif ? `Donde más te cuesta es en ${nom(fs[0])}. Quizás ahí te convenga pedirte un poco menos.` : fs.length > 1 ? 'Por ahora no hay una fase en la que te cueste claramente más.' : 'Con más días anotados, más claro se ve el patrón.'}</p>`);
+}
+
 function guardarDiario() {
   const k = K(), d = { pregunta: $('pregunta').textContent, texto: $('respuesta').value, lindo: $('lindo').value, feo: $('feo').value };
   if (!d.texto.trim() && !d.lindo.trim() && !d.feo.trim()) delete db.diario[k]; else db.diario[k] = d;
@@ -1581,7 +1674,7 @@ function armarAnio(y) {
   const de = o => Object.keys(o).filter(k => +k.slice(0, 4) === y), h = [];
   const poner = (a, n, p = '', med = String(n).length > 9) => h.push({ a, n, p, med });
   const ll = enAnio(db.llantos, y), su = enAnio(db.suenos, y), an = de(db.registrosAnimo), mv = de(db.movimiento).flatMap(k => db.movimiento[k]);
-  const conAlgo = new Set([...an, ...de(db.animoDia), ...de(db.diario), ...de(db.tomadas), ...de(db.cuerpo), ...de(db.movimiento), ...ll.map(x => x.dia), ...su.map(x => x.dia)]);
+  const conAlgo = new Set([...an, ...de(db.animoDia), ...de(db.diario), ...de(db.tomadas), ...de(db.cuerpo), ...de(db.movimiento), ...db.habitos.flatMap(x => de(x.hechos)), ...ll.map(x => x.dia), ...su.map(x => x.dia)]);
   poner('Tu año en Órbita', y, conAlgo.size ? `Anotaste algo en ${plural(conAlgo.size, 'día', 'días')}. Mirá todo lo que pasó.` : 'Todavía no hay nada anotado este año.');
   const mood = elMas(an.flatMap(k => db.registrosAnimo[k].map(r => db.moods.find(m => m.id === r.id)?.nombre).filter(Boolean)));
   if (mood) {
@@ -1606,6 +1699,8 @@ function armarAnio(y) {
   if (mv.length) { const t = elMas(mv.map(x => x.tipo)); poner('Te moviste', vez(mv.length), t ? `Lo que más hiciste: ${t.n.toLowerCase()}.` : ''); }
   const tar = db.tareas.reduce((n, t) => n + (seRepite(t) ? de(t.hechas || {}).length : t.hecha?.startsWith(y + '-') ? 1 : 0), 0);
   if (tar) poner('Tachaste', plural(tar, 'pendiente', 'pendientes'), 'Uno por uno.');
+  const hab = db.habitos.map(x => [x.nombre, de(x.hechos).length]).sort((a, b) => b[1] - a[1])[0];
+  if (hab?.[1]) poner('El hábito que más sostuviste', hab[0], `Lo hiciste ${plural(hab[1], 'día', 'días')}.`, true);
   const lindos = de(db.diario).filter(k => db.diario[k].lindo?.trim());
   if (lindos.length) { const k = lindos[Math.floor(Math.random() * lindos.length)]; poner('Algo lindo que escribiste', `«${db.diario[k].lindo.trim()}»`, cap(fmtLargo(fromIso(k))) + '.', true); }
   return h;
@@ -1857,7 +1952,7 @@ function pintarVida() {
 }
 let calcAbierto = false;
 function primerAnioDatos() {
-  const ks = [db.registrosAnimo, db.animoDia, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia));
+  const ks = [db.registrosAnimo, db.animoDia, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia), (db.habitos || []).flatMap(x => Object.keys(x.hechos)));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
 }
 // las fases de cómo está al final de ese tiempo; las otras aparte, y solo si hay algo anotado
@@ -1910,7 +2005,7 @@ function pintarStats() {
     const top = Object.entries(acc[f].s).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>esc(x[0])).join(', ');
     return `<b style="color:var(--ink)">${f}:</b> ${top || 'Sin datos'}`;
   }).join('<br>'));
-  pintarLlantosFase(desde, hasta, etiqueta);
+  pintarLlantosFase(desde, hasta, etiqueta); pintarHabitosMes(mesDesde, mesHasta, y); pintarHabitosFase(desde, hasta, etiqueta);
 
   // resumen del mes elegido
   const delMes = obj => Object.keys(obj).filter(k => { const d = fromIso(k); return d.getFullYear() === y && d.getMonth() === m; });
@@ -2485,10 +2580,10 @@ function pintarEl() {
 
 /* ---------- ocultar y ordenar secciones ---------- */
 const SECCIONES = {
-  inicio: ['Día', [['rueda','Rueda del ciclo'], ['cardFase','La fase en la que estás'], ['cardPastilla','Pastilla'], ['cardPeriodo','Período'], ['cardTareas','Pendientes'], ['cardNotas','Notitas'], ['animo','¿Cómo estás?'], ['cuerpo','Cuerpo'], ['movimiento','Movimiento'], ['cardIntim','Intimidad'], ['diaSuenos','Sueños'], ['diaLlantos','Llantos'], ['frase','Tu día en una frase'], ['pregunta','Pregunta del día']]],
+  inicio: ['Día', [['rueda','Rueda del ciclo'], ['cardFase','La fase en la que estás'], ['cardPastilla','Pastilla'], ['cardPeriodo','Período'], ['cardTareas','Pendientes'], ['cardHabitos','Hábitos'], ['cardNotas','Notitas'], ['animo','¿Cómo estás?'], ['cuerpo','Cuerpo'], ['movimiento','Movimiento'], ['cardIntim','Intimidad'], ['diaSuenos','Sueños'], ['diaLlantos','Llantos'], ['frase','Tu día en una frase'], ['pregunta','Pregunta del día']]],
   calendario: ['Calendario', [['proximas','Próximas fechas'], ['periodos','Tus períodos']]],
   diario: ['Diario', [['cardSuenos','Sueños'], ['cardLlantos','Llantos'], ['cardDias','Tus días']]],
-  stats: ['Tu órbita', [['resumen','En pocas palabras'], ['mes','Resumen del mes'], ['animoFase','Ánimo por fase'], ['energiaFase','Energía por fase'], ['sintFase','Síntomas por fase'], ['llantosFase','Llantos por fase'], ['pixeles','Tu año en píxeles'], ['historia','Tu historia'], ['cardStSuenos','Tus sueños'], ['cardStLlantos','Tus llantos'], ['cardVida','Tu ciclo en números'], ['fases','Las fases'], ['intimStats','Intimidad']]]
+  stats: ['Tu órbita', [['resumen','En pocas palabras'], ['mes','Resumen del mes'], ['animoFase','Ánimo por fase'], ['energiaFase','Energía por fase'], ['sintFase','Síntomas por fase'], ['llantosFase','Llantos por fase'], ['habitos','Tus hábitos'], ['habitosFase','Hábitos por fase'], ['pixeles','Tu año en píxeles'], ['historia','Tu historia'], ['cardStSuenos','Tus sueños'], ['cardStLlantos','Tus llantos'], ['cardVida','Tu ciclo en números'], ['fases','Las fases'], ['intimStats','Intimidad']]]
 };
 const oculta = (p, k) => db.secciones.ocultas.includes(p + ':' + k);
 function ordenSecciones(p) {   // una sección nueva aparece después de la que tenía antes en el orden original
@@ -2523,7 +2618,7 @@ function pintarSecciones() {
 /* ---------- secciones plegables ---------- */
 // Arrancan cerradas, menos las de uso diario. Cada celu recuerda cuáles quedaron abiertas.
 const PLEGABLES = ['inicio','calendario','diario','stats','ajustes','el'];
-const ABIERTAS = ['diario:cardSuenos','diario:cardLlantos','diario:cardDias','inicio:cardPastilla','inicio:cardPeriodo','el:atraso','inicio:cardTareas','inicio:cardNotas','el:Pastilla de hoy','el:Notitas'];
+const ABIERTAS = ['diario:cardSuenos','diario:cardLlantos','diario:cardDias','inicio:cardPastilla','inicio:cardPeriodo','el:atraso','inicio:cardTareas','inicio:cardHabitos','inicio:cardNotas','el:Pastilla de hoy','el:Notitas'];
 let plegado = {}; try { plegado = JSON.parse(localStorage.getItem('orbita:plegado')) || {}; } catch {}
 const estaAbierta = c => plegado[c.dataset.pl] ?? ABIERTAS.includes(c.dataset.pl);
 function prepararPlegables(id) {
