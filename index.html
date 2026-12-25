@@ -180,6 +180,7 @@ nav button.on{color:var(--marca)}
 .habdias{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px;margin-top:6px;font-size:8px;color:var(--soft);text-align:center}
 .habdias i{aspect-ratio:1/1;border-radius:3px;background:var(--line)}.habdias i.si{background:var(--active-strong)}.habdias i.no{background:none;box-shadow:inset 0 0 0 1px var(--sep)}
 .habfila{margin-top:14px;font-size:15px}.habfila .row span:first-child{font-weight:600;overflow-wrap:anywhere;min-width:0}.habfila .row span:last-child{flex:none;font-size:13px;color:var(--soft);font-weight:600}
+.palabra{display:block;width:100%;background:none;border:none;padding:0 8px;margin:14px 0 4px;text-align:center;color:var(--ink)}.palabra small{display:block;font-size:12px;color:var(--soft);font-weight:500}.palabra b{font-size:22px;font-weight:600;overflow-wrap:anywhere}
 .plegTodo{display:block;margin:12px 4px -6px auto}
 .card .card{background:none;padding:14px 0;margin:0;border-radius:0;border-bottom:1px solid var(--sep)}.card .card:last-child{border-bottom:none;padding-bottom:0}
 .btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px}
@@ -298,6 +299,8 @@ nav button.on{color:var(--marca)}
 
   <div class="card" id="cardEtapa" hidden><p style="font-size:15px;line-height:1.5" id="etapaTxt"></p>
     <div class="row" style="margin-top:12px;justify-content:flex-start;gap:8px"><button class="btn small" id="etapaNo">No, nunca</button><button class="btn ghost small" id="etapaSi">Sí, la tomaba</button></div></div>
+  <div id="palabraDia" data-sec="palabra"></div>
+  <div class="card" id="cierreDia" data-sec="cierre" hidden><p style="font-size:16px;font-weight:600" id="cieDiaTit"></p><p class="note" style="margin-top:4px">Unas preguntas cortas para mirar cómo te fue. Lo ves solo vos.</p><button class="btn small" id="cieDiaBtn" style="margin-top:12px"></button></div>
   <div data-sec="rueda"><svg class="wheel" viewBox="0 0 240 240" id="wheel" role="img" aria-label="Rueda del ciclo"></svg>
   <div class="legend" id="wheelLegend" style="justify-content:center"></div></div>
 
@@ -443,6 +446,8 @@ nav button.on{color:var(--marca)}
     <p class="note" id="suNota"></p><div id="suLista"></div><button class="enlace" id="suMas"></button></div>
   <div class="card" id="cardLlantos" data-sec="cardLlantos"><h2>Llantos</h2>
     <button class="btn small" id="llNuevo">Anotar un llanto</button><div id="llLista" style="margin-top:8px"></div><button class="enlace" id="llMas"></button></div>
+  <div class="card" id="cardCierres" data-sec="cardCierres"><h2>Cierres de mes</h2><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn small" id="cieNuevo"></button><button class="btn ghost small" id="cieOtro">Otro mes</button></div><div id="cieLista" style="margin-top:6px"></div></div>
+  <div class="card" id="cardPalabra" data-sec="cardPalabra"><h2>Tu palabra del año</h2><div id="palLista"></div><button class="btn small" id="palNueva" style="margin-top:12px"></button></div>
   <div class="card" id="cardDias" data-sec="cardDias"><h2>Tus días</h2><div id="diarioLista"></div><button class="enlace" id="diarioMas"></button></div>
 </section>
 
@@ -620,6 +625,8 @@ const DEFAULT = {
   periodos: [],
   etapas: [{ desde:null, hasta:null }],
   tareas: [],
+  cierres: {},   // 'AAAA-MM': { r:{ clave: texto }, borrador? }
+  palabras: {},  // año: { palabra, porque }
   habitos: [],   // { id, nombre, desde, hasta?, dias:[0-6], hechos:{ fecha:1 }, pausas:[{ desde, hasta }] }
   suenos: [],    // { id, dia, texto, tipo, temas:[], personas:[], revisar }
   llantos: [],   // { id, dia, motivo, tipo, con:[], fuerza:1..3, bobo }
@@ -921,7 +928,7 @@ function pintarDia() {
     $('placeboHoy').textContent = esHoy() ? 'Empecé la caja hoy' : 'Empecé la caja este día';
   }
 
-  pintarEtapaDuda(); pintarPeriodo(); pintarTareas(); pintarHabitos(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim(); pintarRegistrosDia();
+  pintarEtapaDuda(); pintarPalabraDia(); pintarCierreDia(); pintarPeriodo(); pintarTareas(); pintarHabitos(); pintarAnimo(); pintarCuerpo(); pintarMov(); pintarIntim(); pintarRegistrosDia();
   $('pregunta').textContent = db.diario[k]?.pregunta || PREGUNTAS[Math.floor(sel.getTime() / DAY) % PREGUNTAS.length];
   $('respuesta').value = db.diario[k]?.texto || '';
   $('lindo').value = db.diario[k]?.lindo || '';
@@ -1437,7 +1444,7 @@ function tarjetaDiario(k, d, conFecha) {
 }
 let diarioVer = 30;
 function pintarDiario() {
-  pintarSuenos(); pintarLlantos();
+  pintarSuenos(); pintarLlantos(); pintarCierres(); pintarPalabras();
   const cont = $('diarioLista'), lleno = d => d && (d.texto?.trim() || d.lindo?.trim() || d.feo?.trim());
   const keys = [...new Set([...Object.keys(db.diario).filter(k => lleno(db.diario[k])), ...db.suenos.map(x => x.dia), ...db.llantos.map(x => x.dia)])].sort().reverse();
   cont.innerHTML = keys.length ? '' : '<p class="log" style="margin-top:0">Cuando anotes un sueño, un llanto o algo de tu día, aparece acá.</p>';
@@ -1449,6 +1456,84 @@ function pintarDiario() {
   });
   $('diarioMas').hidden = keys.length <= diarioVer; $('diarioMas').textContent = `Ver más (${keys.length - diarioVer})`;
   $('diarioMas').onclick = () => { diarioVer += 30; pintarDiario(); };
+}
+
+/* ---------- palabra del año ---------- */
+// desde el 20 de diciembre se elige la del año que viene; en enero, la que falta
+const anioPalabra = () => { const h = hoy(), y = h.getFullYear(); return h.getMonth() === 11 && h.getDate() >= 20 ? y + 1 : y; };
+function pintarPalabraDia() {
+  const y = sel.getFullYear(), box = $('palabraDia'), p = db.palabras[y], q = anioPalabra(), pedirla = esHoy() && !db.palabras[q] && (q > y || hoy().getMonth() === 0);
+  box.innerHTML = (p ? `<button class="palabra" id="palVer"><small>Tu palabra de ${y}</small><b>${esc(p.palabra)}</b></button>` : '') + (pedirla ? `<p style="text-align:center"><button class="enlace" id="palPedir">Elegir tu palabra de ${q}</button></p>` : '');
+  if (p) $('palVer').onclick = () => editarPalabra(y); if (pedirla) $('palPedir').onclick = () => editarPalabra(q);
+}
+function pintarPalabras() {
+  const l = $('palLista'), q = anioPalabra(), ys = Object.keys(db.palabras).sort().reverse(); l.innerHTML = ys.length ? '' : '<p class="log" style="margin-top:0">Una sola palabra que te acompañe todo el año, como calma, animarme o disfrutar. La vas a ver en Día.</p>';
+  ys.forEach(y => { const b = document.createElement('button'), p = db.palabras[y]; b.className = 'reg'; b.innerHTML = `${esc(p.palabra)}<small style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(y + (p.porque ? ' · ' + p.porque : ''))}</small>`; b.onclick = () => editarPalabra(y); l.appendChild(b); });
+  $('palNueva').hidden = !!db.palabras[q]; $('palNueva').textContent = `Elegir la de ${q}`; $('palNueva').onclick = () => editarPalabra(q);
+}
+function editarPalabra(y) {
+  const p = db.palabras[y], caja = $('regCaja'), listo = t => { guardar(); $('regModal').hidden = true; repintar(); toast(t); };
+  caja.innerHTML = `<h2>Tu palabra de ${y}</h2><label for="pPal">¿Qué palabra querés que te acompañe?</label><input id="pPal" type="text" maxlength="30" placeholder="Por ejemplo: calma"><label for="pPor">¿Por qué esa? (si querés)</label><textarea id="pPor" style="min-height:90px" maxlength="600"></textarea>
+    <div class="row" style="margin-top:18px;gap:8px">${p ? '<button class="borrar" id="pBorrar">Borrar</button>' : '<span></span>'}<div class="row" style="gap:8px"><button class="btn ghost" id="pNo">Cancelar</button><button class="btn" id="pSi">Guardar</button></div></div>`;
+  $('pPal').value = p?.palabra || ''; $('pPor').value = p?.porque || '';
+  $('pNo').onclick = () => $('regModal').hidden = true;
+  $('pSi').onclick = () => { const palabra = cap($('pPal').value.trim()); if (!palabra) return toast('Escribí tu palabra'); db.palabras[y] = { palabra, porque: $('pPor').value.trim() }; listo('Guardada'); };
+  if (p) $('pBorrar').onclick = async () => { if (await confirmar(`¿Borrar tu palabra de ${y}?`, 'Sí, borrar')) { delete db.palabras[y]; listo('Borrada'); } };
+  $('regModal').hidden = false; caja.scrollTop = 0;
+}
+
+/* ---------- cierre de mes ---------- */
+const PREG_CIERRE = [['mejor','¿Qué fue lo mejor del mes?'], ['costo','¿Qué te costó más?'], ['aprendi','¿Qué aprendiste de vos?'], ['proximo','¿Qué te gustaría para el mes que viene?']];
+const claveMes = d => iso(d).slice(0, 7), deClaveMes = m => fromIso(m + '-01'), nomMes = m => deClaveMes(m).toLocaleDateString('es-AR', { month:'long' }), mesAnio = m => cap(nomMes(m)) + ' de ' + m.slice(0, 4);
+const finMes = m => { const d = deClaveMes(m), f = new Date(d.getFullYear(), d.getMonth() + 1, 0); return f > hoy() ? hoy() : f; };
+// en los últimos 3 días se cierra el mes en curso; antes de eso, el anterior
+function mesACerrar() { const h = hoy(), tot = new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate(); return claveMes(h.getDate() > tot - 3 ? h : new Date(h.getFullYear(), h.getMonth() - 1, 1)); }
+const faltaCerrar = m => !db.cierres[m] || !!db.cierres[m].borrador;
+const hayAlgo = m => [db.registrosAnimo, db.animoDia, db.diario, db.cuerpo, db.movimiento, ...db.habitos.map(h => h.hechos)].some(o => Object.keys(o).some(k => k.startsWith(m))) || [...db.suenos, ...db.llantos].some(x => x.dia.startsWith(m));
+function pintarCierreDia() {
+  const h = hoy(), m = mesACerrar(), toca = h.getDate() <= 7 || m === claveMes(h);
+  $('cierreDia').hidden = !(esHoy() && toca && faltaCerrar(m) && hayAlgo(m));
+  $('cieDiaTit').textContent = `${db.cierres[m] ? 'Te quedó empezado el cierre de' : 'Es momento de cerrar'} ${nomMes(m)}`; $('cieDiaBtn').textContent = db.cierres[m] ? 'Seguir' : 'Hacer el cierre'; $('cieDiaBtn').onclick = () => editarCierre(m);
+}
+function pintarCierres() {
+  const m = mesACerrar(), l = $('cieLista'), ms = Object.keys(db.cierres).sort().reverse();
+  $('cieNuevo').hidden = !faltaCerrar(m); $('cieNuevo').textContent = `${db.cierres[m] ? 'Seguir' : 'Hacer'} el de ${nomMes(m)}`; $('cieNuevo').onclick = () => editarCierre(m);
+  $('cieOtro').onclick = async () => { const d = await elegirMes(deClaveMes(m), { min: Math.min(primerAnioDatos(), hoy().getFullYear() - 1), max: hoy().getFullYear(), hastaHoy: true }); if (d) { const c = claveMes(d); faltaCerrar(c) ? editarCierre(c) : leerCierre(c); } };
+  l.innerHTML = ms.length ? '' : '<p class="log" style="margin-top:4px">Cuatro preguntas cortas para cerrar cada mes, con el resumen de lo que anotaste al lado.</p>';
+  ms.forEach(c => { const b = document.createElement('button'), x = db.cierres[c]; b.className = 'reg'; b.innerHTML = `${x.borrador ? '<span class="rev">Sin terminar</span><br>' : ''}${mesAnio(c)}<small class="cor">${esc(PREG_CIERRE.map(q => x.r[q[0]]).find(t => t?.trim()) || '')}</small>`; b.onclick = () => x.borrador ? editarCierre(c) : leerCierre(c); l.appendChild(b); });
+}
+function resumenCierre(m) {
+  const desde = deClaveMes(m), hasta = finMes(m), n = (o, f) => Object.keys(o).filter(k => k.startsWith(m)).reduce((a, k) => a + f(o[k]), 0);
+  const hab = db.habitos.map(h => habResumen(h, desde, hasta)).reduce((a, x) => ({ si: a.si + x.si, de: a.de + x.de }), { si: 0, de: 0 });
+  const datos = [['Hábitos cumplidos', hab.de && `${hab.si} de ${hab.de}`], ['Actividades', n(db.movimiento, x => x.length)], ['Sueños anotados', db.suenos.filter(x => x.dia.startsWith(m)).length], ['Llantos', db.llantos.filter(x => x.dia.startsWith(m)).length]].filter(x => x[1]);
+  const lindos = Object.keys(db.diario).filter(k => k.startsWith(m) && db.diario[k].lindo?.trim()).sort();
+  return `<p style="font-size:15px;line-height:1.6;margin-top:10px;overflow-wrap:anywhere">${resumenTexto(desde, hasta, 'en ' + nomMes(m))}</p>${datos.length ? `<div class="grid2" style="margin-top:12px">${datos.map(([a, b]) => `<div class="stat"><p>${a}</p><p>${b}</p></div>`).join('')}</div>` : ''}`
+    + (lindos.length ? `<details style="margin-top:8px"><summary>Ver lo lindo que anotaste (${lindos.length})</summary>${lindos.map(k => `<p style="overflow-wrap:anywhere"><b style="color:var(--soft)">${fmtCorto(fromIso(k))}:</b> ${esc(db.diario[k].lindo.trim())}</p>`).join('')}</details>` : '');
+}
+function deseoAnterior(m) {
+  const d = deClaveMes(m), a = claveMes(new Date(d.getFullYear(), d.getMonth() - 1, 1)), t = db.cierres[a]?.r.proximo?.trim();
+  return t ? `<p class="note" style="overflow-wrap:anywhere;white-space:pre-wrap">Para ${nomMes(m)} querías: «${esc(t)}»</p>` : '';
+}
+function editarCierre(m) {
+  const x = db.cierres[m], caja = $('regCaja'), r = { ...x?.r }, nuevo = faltaCerrar(m), lleno = () => PREG_CIERRE.some(q => r[q[0]]?.trim());
+  caja.innerHTML = `<h2>Cierre de ${nomMes(m)}</h2>${resumenCierre(m)}${deseoAnterior(m)}${PREG_CIERRE.map(([c, t]) => `<label for="c_${c}">${t}</label><textarea id="c_${c}" style="min-height:80px"></textarea>`).join('')}
+    <p class="note">${nuevo ? 'Se va guardando solo. Podés contestar las que quieras y seguir después.' : ''}</p>
+    <div class="row" style="margin-top:14px;gap:8px">${x ? '<button class="borrar" id="cBorrar">Borrar</button>' : '<span></span>'}<div class="row" style="gap:8px"><button class="btn ghost" id="cNo">${nuevo ? 'Seguir después' : 'Cancelar'}</button><button class="btn" id="cSi">${nuevo ? 'Terminar' : 'Guardar'}</button></div></div>`;
+  const cerrar = () => { $('regModal').hidden = true; repintar(); };
+  PREG_CIERRE.forEach(([c]) => { const t = $('c_' + c); t.value = r[c] || ''; t.oninput = () => { r[c] = t.value; if (!nuevo) return; if (lleno()) db.cierres[m] = { r: { ...r }, borrador: 1 }; else delete db.cierres[m]; guardar(); }; });
+  $('cNo').onclick = cerrar;
+  $('cSi').onclick = () => { if (!lleno()) return toast('Contestá al menos una'); db.cierres[m] = { r: { ...r } }; guardar(); cerrar(); toast('Guardado en tu Diario'); };
+  if (x) $('cBorrar').onclick = async () => { if (await confirmar(`¿Borrar el cierre de ${nomMes(m)}?`, 'Sí, borrar')) { delete db.cierres[m]; guardar(); cerrar(); toast('Borrado'); } };
+  $('regModal').hidden = false; caja.scrollTop = 0;
+}
+function leerCierre(m) {
+  const caja = $('regCaja'), l = Object.keys(db.cierres).filter(c => !db.cierres[c].borrador).sort(), i = l.indexOf(m);
+  caja.innerHTML = `<p class="sub">Cierre de mes</p><h2 style="margin-top:4px">${mesAnio(m)}</h2>${resumenCierre(m)}${deseoAnterior(m)}${PREG_CIERRE.filter(q => db.cierres[m].r[q[0]]?.trim()).map(([c, t]) => `<h3>${t}</h3><p class="leer" style="margin-top:4px">${esc(db.cierres[m].r[c].trim())}</p>`).join('')}
+    <div class="row" style="margin-top:14px"><button class="enlace" id="lAnt">‹ Anterior</button><button class="enlace" id="lSig">Siguiente ›</button></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><button class="btn ghost" id="lEd">Editar</button><button class="btn" id="lNo">Cerrar</button></div>`;
+  [['lAnt', l[i - 1]], ['lSig', l[i + 1]]].forEach(([id, q]) => { $(id).style.visibility = q ? '' : 'hidden'; $(id).onclick = () => leerCierre(q); });
+  $('lEd').onclick = () => editarCierre(m); $('lNo').onclick = () => $('regModal').hidden = true;
+  $('regModal').hidden = false; caja.scrollTop = 0;
 }
 
 /* ---------- sueños y llantos ---------- */
@@ -1676,6 +1761,7 @@ function armarAnio(y) {
   const ll = enAnio(db.llantos, y), su = enAnio(db.suenos, y), an = de(db.registrosAnimo), mv = de(db.movimiento).flatMap(k => db.movimiento[k]);
   const conAlgo = new Set([...an, ...de(db.animoDia), ...de(db.diario), ...de(db.tomadas), ...de(db.cuerpo), ...de(db.movimiento), ...db.habitos.flatMap(x => de(x.hechos)), ...ll.map(x => x.dia), ...su.map(x => x.dia)]);
   poner('Tu año en Órbita', y, conAlgo.size ? `Anotaste algo en ${plural(conAlgo.size, 'día', 'días')}. Mirá todo lo que pasó.` : 'Todavía no hay nada anotado este año.');
+  if (db.palabras[y]) poner('Tu palabra del año', db.palabras[y].palabra, db.palabras[y].porque || '');
   const mood = elMas(an.flatMap(k => db.registrosAnimo[k].map(r => db.moods.find(m => m.id === r.id)?.nombre).filter(Boolean)));
   if (mood) {
     const pm = {}; an.forEach(k => { const v = promedioAnimo(k); if (v !== null) (pm[mesDe(k)] ||= []).push(v); });
@@ -1952,7 +2038,7 @@ function pintarVida() {
 }
 let calcAbierto = false;
 function primerAnioDatos() {
-  const ks = [db.registrosAnimo, db.animoDia, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia), (db.habitos || []).flatMap(x => Object.keys(x.hechos)));
+  const ks = [db.cierres, db.registrosAnimo, db.animoDia, db.diario, db.tomadas, db.intimidad, db.movimiento, db.cuerpo].flatMap(o => Object.keys(o || {})).concat((db.periodos || []).map(x => x.inicio), (db.suenos || []).map(x => x.dia), (db.llantos || []).map(x => x.dia), (db.habitos || []).flatMap(x => Object.keys(x.hechos)));
   return Math.min(hoy().getFullYear(), ...ks.map(k => +String(k).slice(0, 4)).filter(Boolean));
 }
 // las fases de cómo está al final de ese tiempo; las otras aparte, y solo si hay algo anotado
@@ -2580,9 +2666,9 @@ function pintarEl() {
 
 /* ---------- ocultar y ordenar secciones ---------- */
 const SECCIONES = {
-  inicio: ['Día', [['rueda','Rueda del ciclo'], ['cardFase','La fase en la que estás'], ['cardPastilla','Pastilla'], ['cardPeriodo','Período'], ['cardTareas','Pendientes'], ['cardHabitos','Hábitos'], ['cardNotas','Notitas'], ['animo','¿Cómo estás?'], ['cuerpo','Cuerpo'], ['movimiento','Movimiento'], ['cardIntim','Intimidad'], ['diaSuenos','Sueños'], ['diaLlantos','Llantos'], ['frase','Tu día en una frase'], ['pregunta','Pregunta del día']]],
+  inicio: ['Día', [['palabra','Tu palabra del año'], ['cierre','Aviso del cierre de mes'], ['rueda','Rueda del ciclo'], ['cardFase','La fase en la que estás'], ['cardPastilla','Pastilla'], ['cardPeriodo','Período'], ['cardTareas','Pendientes'], ['cardHabitos','Hábitos'], ['cardNotas','Notitas'], ['animo','¿Cómo estás?'], ['cuerpo','Cuerpo'], ['movimiento','Movimiento'], ['cardIntim','Intimidad'], ['diaSuenos','Sueños'], ['diaLlantos','Llantos'], ['frase','Tu día en una frase'], ['pregunta','Pregunta del día']]],
   calendario: ['Calendario', [['proximas','Próximas fechas'], ['periodos','Tus períodos']]],
-  diario: ['Diario', [['cardSuenos','Sueños'], ['cardLlantos','Llantos'], ['cardDias','Tus días']]],
+  diario: ['Diario', [['cardSuenos','Sueños'], ['cardLlantos','Llantos'], ['cardCierres','Cierres de mes'], ['cardPalabra','Tu palabra del año'], ['cardDias','Tus días']]],
   stats: ['Tu órbita', [['resumen','En pocas palabras'], ['mes','Resumen del mes'], ['animoFase','Ánimo por fase'], ['energiaFase','Energía por fase'], ['sintFase','Síntomas por fase'], ['llantosFase','Llantos por fase'], ['habitos','Tus hábitos'], ['habitosFase','Hábitos por fase'], ['pixeles','Tu año en píxeles'], ['historia','Tu historia'], ['cardStSuenos','Tus sueños'], ['cardStLlantos','Tus llantos'], ['cardVida','Tu ciclo en números'], ['fases','Las fases'], ['intimStats','Intimidad']]]
 };
 const oculta = (p, k) => db.secciones.ocultas.includes(p + ':' + k);
